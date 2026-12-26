@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8番デマ口</title>
+<meta name="claude:search" content="8番出口風のSNSブラウザゲームの試作。毎日のタイムラインから嘘松（盛った投稿）を探し、見つけたらリプライでツッコみ、なければ寝て次の日へ進む。間違えると1日目に戻り、8日目の朝を迎えるとクリア。見つけた嘘松はXでシェアでき、嘘松図鑑に登録され、クリア回数や失敗回数で実績が解除される。黄色い駅の案内看板風の画面とSNSのフィード。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 駅の案内看板のそっけなさ × SNSのゆるさ。笑えるけど少し緊張する
+   IDEA: 地下通路の黄色い案内サインが、そのままSNSアプリの枠になっている
+   PICTURE: タイムラインそのもの。上に「○日目」の黄色い看板
+   COLOUR/TYPE: サイン黄 #ffcc00 と黒、通路のコンクリートグレー、M PLUS 1
+   LAYOUT: 中央480pxのフィード、下に固定の「寝る」ボタン */
+:root{color-scheme:light dark;--bg:light-dark(#d9d7d2,#111214);--feed:light-dark(#fff,#17191c);--ink:light-dark(#141414,#ececec);--sub:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e7e5e0,#2a2d31);--sign:#ffcc00;--black:#121212;--red:#e0301e;--ph:light-dark(#eeece6,#22252a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS 1","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#title{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--black)}
+.signbox{width:min(560px,100%);background:var(--sign);color:var(--black);border-radius:6px;box-shadow:0 0 0 6px #2b2b2b,0 30px 60px #0008;overflow:hidden}
+.signtop{display:flex;align-items:center;gap:16px;padding:22px 24px;border-bottom:4px solid var(--black)}
+.num{flex:none;width:76px;height:76px;background:var(--black);color:var(--sign);display:grid;place-items:center;font-weight:900;font-size:56px;border-radius:4px;line-height:1}
+.signtop h1{margin:0;font-weight:900;font-size:clamp(38px,9vw,52px);line-height:1.05}
+.signtop h1 small{display:block;font-size:15px;font-weight:700;margin-top:6px}
+.arrow{margin-left:auto;font-size:44px;font-weight:900}
+.rules{background:#fff;color:#141414;margin:20px;border-radius:4px;padding:18px 20px}
+.rules h2{margin:0 0 8px;font-size:17px;font-weight:900;border-bottom:2px solid #141414;padding-bottom:6px}
+.rules ol{margin:0;padding-left:1.4em;font-weight:700;line-height:1.9}
+.start{display:block;width:calc(100% - 40px);margin:0 20px 12px;min-height:56px;background:var(--black);color:var(--sign);border:0;border-radius:4px;font-weight:900;font-size:20px}
+.start.sub{background:none;color:var(--black);border:3px solid var(--black);font-size:17px;min-height:50px;margin-bottom:22px}
+.subrow{display:flex;gap:10px;margin:0 20px 22px}.subrow .start.sub{margin:0;width:auto;flex:1}
+.note{color:#c9c9c9;font-size:13px;text-align:center;margin:14px auto 0;max-width:520px;line-height:1.7}.note b{color:var(--sign)}.credit{font-size:14px;margin-top:8px}.credit a{color:var(--sign);font-weight:700}
+</style>
+<section id="title">
+  <div>
+    <div class="signbox">
+      <div class="signtop"><div class="num">8</div><h1>8番デマ口<small>嘘松を見逃さないこと</small></h1><div class="arrow" aria-hidden="true">→</div></div>
+      <div class="rules">
+        <h2>ご案内</h2>
+        <ol>
+          <li>デマを見逃さないこと</li>
+          <li>デマを見つけたら、すぐにリプライすること</li>
+          <li>デマが見つからなかったら、リプライしないで寝ること</li>
+          <li>8日目の朝を迎えること</li>
+        </ol>
+      </div>
+      <button class="start" id="startBtn">タイムラインを開く</button>
+      <div class="subrow"><button class="start sub" data-x="zukan">嘘松図鑑 <span class="zc"></span></button><button class="start sub" data-x="ach">実績 <span class="ac"></span></button></div>
+    </div>
+    <p class="note">実況・スクリーンショットOK。このサイトのURLか、ハッシュタグ <b>#8番デマ口</b> をつけてください</p>
+    <p class="note credit">制作：宍村個人情報（<a href="https://x.com/nikurobo" target="_blank" rel="noopener">X @nikurobo</a>）<br><a href="https://xiximurakojin.github.io/" target="_blank" rel="noopener">ほかのゲームも見る（レンタルゲーム 個人情報）</a></p>
+  </div>
+</section>
+
+<style>
+#game{max-width:480px;margin:0 auto;min-height:100vh;background:var(--feed);padding-bottom:96px;box-shadow:0 0 40px #0002}
+.bar{position:sticky;top:0;z-index:5;background:var(--sign);color:var(--black);display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:3px solid var(--black)}
+.bar .num{width:44px;height:44px;font-size:30px}
+.bar b{font-weight:900;font-size:20px;line-height:1.1}
+.bar span{display:block;font-size:12px;font-weight:700}
+.dots{margin-left:auto;display:flex;gap:5px}
+.dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--black)}
+.dots i.on{background:var(--black)}
+@media(max-width:420px){.dots{display:none}.bar{gap:8px}}
+.zbtn{flex:none;min-height:40px;border:2px solid var(--black);background:none;border-radius:999px;padding:0 12px;font-weight:900;font-size:13px;color:var(--black)}
+.post{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.post.answer{box-shadow:inset 4px 0 0 var(--red)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:18px}
+.av.s{width:32px;height:32px;font-size:14px}
+.meta{font-size:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta b{color:var(--ink);font-weight:700}
+.txt{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ph{width:100%;aspect-ratio:4/3;border-radius:14px;border:1px solid var(--line);background:var(--ph);display:grid;place-items:center;padding:18px;text-align:center;font-size:14px;color:var(--sub);margin-bottom:8px}
+.ph img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}.ph:has(img){padding:0;overflow:hidden}
+.acts{display:flex;justify-content:space-between;max-width:330px;font-size:13px;color:var(--sub)}
+.acts button{background:none;border:0;min-height:40px;padding:0 8px 0 0;color:var(--sub);display:flex;align-items:center;gap:5px}
+.acts .rp{color:var(--ink);font-weight:700}
+.acts svg{width:18px;height:18px}
+.sleep{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(448px,calc(100% - 32px));min-height:58px;border:0;border-radius:999px;background:var(--black);color:var(--sign);font-weight:900;font-size:18px;box-shadow:0 10px 30px #0005;z-index:6}
+.foot{padding:16px;font-size:13px;color:var(--sub);display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+</style>
+<main id="game" class="hide">
+  <header class="bar"><div class="num">8</div><div><b id="dayLbl">1日目</b><span>今日のタイムライン</span></div><div class="dots" id="dots"></div><button class="zbtn" data-x="zukan">図鑑</button><button class="zbtn" data-x="ach">実績</button></header>
+  <div id="feed"></div>
+  <button class="sleep" id="sleepBtn">寝る（次の日へ）</button>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:#000b;display:grid;place-items:center;padding:16px}
+.card.wide{width:min(980px,100%)}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+.lg .zi img{margin-top:4px}.lg .pr{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:var(--sub)}
+.lg h4{grid-column:1/-1;margin:14px 0 0;font-size:18px}
+.card{width:min(440px,100%);background:var(--feed);border-radius:16px;padding:22px;max-height:90vh;overflow:auto}
+.card h3{margin:0 0 6px;font-size:28px;font-weight:900;line-height:1.15}
+.card p{margin:6px 0}
+.mini{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0 0;font-size:14px}
+.thread{border-left:2px solid var(--line);margin:0 0 0 22px;padding:10px 0 0 14px;display:grid;gap:10px}
+.rep{display:flex;gap:10px;font-size:14px}
+.rep .bub{flex:1}
+.rep .lk{color:var(--sub);font-size:13px;white-space:nowrap}
+.rep.hot .bub b+span{color:var(--red);font-weight:700}
+.why{background:var(--sign);color:var(--black);border-radius:8px;padding:8px 12px;font-weight:700;margin:14px 0 6px}
+.new{font-size:13px;font-weight:900;color:var(--red)}
+.row{display:flex;gap:8px;margin-top:14px}
+.row button{flex:1}
+.btn{min-height:48px;border-radius:999px;border:2px solid var(--ink);background:none;font-weight:700}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn.xb{background:#000;color:#fff;border-color:#000}:root[data-theme=dark] .btn.xb{border-color:#fff}
+.btn.pri{background:var(--black);color:var(--sign);border-color:var(--black)}
+.daycut{position:fixed;inset:0;z-index:30;background:var(--black);color:var(--sign);display:grid;place-items:center;font-weight:900;font-size:clamp(40px,12vw,72px);animation:cut 1.3s ease forwards;pointer-events:none}
+@keyframes cut{0%,55%{opacity:1}100%{opacity:0}}
+.lb img,.mini img,.zi img{display:block;width:100%;height:auto;border-radius:10px;margin-top:8px}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:40;background:var(--black);color:var(--sign);border:2px solid var(--sign);border-radius:999px;padding:10px 18px;font-weight:900;font-size:15px;white-space:nowrap;animation:tin 2.8s ease forwards;pointer-events:none}
+@keyframes tin{0%{opacity:0;transform:translate(-50%,-12px)}10%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.ai{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.ai .md{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--sign);color:var(--black);font-weight:900}
+.ai.lock{color:var(--sub);border-style:dashed}.ai.lock .md{background:var(--line);color:var(--sub)}
+.ai b{display:block;color:var(--ink)}.ai.lock b{color:var(--sub)}
+.lb .ph{aspect-ratio:auto;min-height:260px;font-size:17px;color:var(--ink)}
+.zk{display:grid;gap:10px;margin-top:12px}
+.zi{border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.zi .no{font-weight:900;font-size:12px;background:var(--black);color:var(--sign);border-radius:4px;padding:1px 6px;margin-right:6px}
+.zi.lock{color:var(--sub);border-style:dashed}
+.zi .k{font-weight:900;margin-top:4px}
+.zi .ph{aspect-ratio:auto;padding:10px;margin:6px 0;font-size:13px}
+.bar2{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 0}
+.bar2 i{display:block;height:100%;background:var(--sign)}
+</style>
+<div id="ov" class="ov hide" role="dialog" aria-modal="true"><div class="card" id="card"></div></div>
+
+<script>
+{
+const A={
+ mai:["まいまい｜社畜OL","maimai_work","#e2738c"],yuto:["ゆうと@筋トレ民","yuto_kintore","#3a7bd5"],
+ neko:["ねこやなぎ","nekoyanagi_","#c08a3e"],piyo:["ぴよ母さん｜5歳男子ママ","piyo_mama","#f0a020"],
+ shun:["しゅん｜脱サラ旅人","shun_tabi","#2f9e6e"],rina:["りな🎀推し活","rina_oshi","#d04fb0"],
+ hono:["ほのか","honoka_cafe","#8a6bd1"],kenji:["ケンジ｜副業で自由になる","kenji_fukugyo","#444"],
+ taku:["たくみ","takumi_0428","#1d9bf0"],chi:["ちーちゃん","chi_kitchen","#e8673c"],
+ masa:["まさる","masaru_rmn","#7a5c3e"],momo:["ももこ","momoko_daily","#5bb0a8"],
+ yui:["ゆいぴ🎀","yuipi_daily","#ff7aa2"],kohei:["こうへい｜上京3年目","kohei_tokyo","#5a7d9a"]};
+const YOU=["あなた","you","#121212"];
+const RIVAL=[["ツッコミ職人ぽんず","ponzu_tsukkomi","#c0392b"],["名探偵ミナミ","minami_tantei","#16a085"],["夜ふかしのヨシダ","yoshida_yofukashi","#34495e"]];
+
+// 対になる投稿：同じ本文で、デマ版(d)と正常版(n)の画像を差し替える。k=正しいツッコミ、w=バレポイント
+const T=[
+ {a:"masa",t:"食い逃げされた…店長かわいそう、拡散して",d:"入口に券売機があるラーメン屋の店内",n:"レジで後払いの町中華の店内",k:"食券制で食い逃げは無理じゃん",w:"食券制なので食い逃げできない"},
+ {a:"mai",t:"こんな店員いる？お釣り投げられたんだけど",d:"セルフレジの写真",n:"有人レジのカウンター",k:"セルフレジじゃん。店員どこにいたの",w:"セルフレジなので店員はお釣りに触らない"},
+ {a:"shun",t:"田舎の駅で迷ってたら駅員さんが助けてくれて泣いた",d:"駅名標の横に「無人駅」の掲示",n:"駅員さんのいる有人改札の窓口",k:"「無人駅」って書いてあるけど、その駅員さん誰？",w:"無人駅なので駅員はいない"},
+ {a:"hono",t:"一人で誕生日ご飯してたら、店員さんがサプライズでケーキ出してくれた😭 誰にも言ってないのに",d:"テーブルにケーキと「誕生日プラン ご予約 ほのか様」の札",n:"テーブルにケーキだけ。予約札はない",k:"誕生日プラン予約してるじゃん",w:"自分で誕生日プランを予約している"},
+ {a:"momo",t:"ばあちゃんが畑の野菜送ってくれた。泣ける",d:"段ボールにネット通販の伝票、野菜にスーパーの値札シール",n:"泥つきの野菜と手書きのメモが入った段ボール",k:"ばあちゃんの畑、値札ついてる",w:"通販で買った野菜"},
+ {a:"piyo",t:"5歳の息子が初めて手紙くれた😭",d:"つたない字で「ママへ いつもお疲れ様です。引き続きよろしくお願いいたします」",n:"つたない字で「ママへ いつもありがとう だいすき」",k:"5歳で「引き続きよろしくお願いいたします」は社会人すぎる",w:"5歳の手紙なのに文面が仕事のメール"},
+ {a:"rina",t:"彼氏いない歴＝年齢。誰か拾って🥲",d:"ピースした自撮り。左手の薬指に指輪",n:"ピースした自撮り。指輪はない",k:"薬指の指輪は誰にもらったの",w:"左手の薬指に指輪をしている"},
+ {a:"taku",t:"モテなさすぎて、人生でチョコもらったことない😇",d:"机の端にチョコの紙袋が何個も見切れている",n:"何もない机に、自分で買った板チョコが1枚",k:"机の端の紙袋、全部チョコでしょ",w:"チョコをたくさんもらっている"},
+ {a:"rina",t:"すっぴんパジャマで寝起き、ひどすぎ",d:"寝起きの自撮り。背後の鏡にリングライトと三脚が映っている",n:"寝癖の自撮り。背景は散らかった部屋",k:"寝起きにリングライトと三脚はある？",w:"撮影の準備が万全"},
+ {a:"chi",t:"料理下手だけど初めて作ってみた",d:"プロ級のローストビーフ。奥にデパ地下の空き容器",n:"ちょっと焦げた野菜炒め",k:"奥にデパ地下の容器見えてる",w:"デパ地下で買ってきたもの"},
+ {a:"taku",t:"ガチャ爆死。もう課金やめる",d:"ゲーム画面に最高レアの虹色演出",n:"ゲーム画面にノーマル排出ばかりの結果",k:"虹色に光ってるけど",w:"最高レアが当たっている"},
+ {a:"shun",t:"仕事辞めて一人で富士山登った。頂上で泣いた",d:"山頂の自撮り。背景にくっきり富士山",n:"山頂の自撮り。背景は雲海と朝日",k:"富士山の頂上から富士山は見えない",w:"富士山の頂上から富士山は見えない"},
+ {a:"hono",t:"念願のパリ！やっぱ空気が違う",d:"テラス席のメニュー。日本語で値段が円",n:"エッフェル塔が見えるテラス席。フランス語のメニュー",k:"パリのメニュー、値段が円",w:"日本のカフェ"},
+ {a:"kohei",t:"一人暮らし3年目、寂しくて泣いた夜",d:"部屋干しの洗濯物に子供服がまざっている",n:"一人分の部屋干しとカップ麺の空き容器",k:"子供服まざってるけど、誰の？",w:"一人暮らしじゃない"},
+ {a:"yuto",t:"ジム1年でここまで変わった",d:"ビフォーアフター。アフター側の日付が 2025/03、ビフォー側が 2026/03",n:"ビフォーアフター。ビフォー 2025/03、アフター 2026/03",k:"アフターの方が日付古い。逆戻りしてない？",w:"アフターの方が日付が古い"},
+ {a:"momo",t:"カフェで「ここ電源使っちゃダメ」って言ってきた人に、店員さんが「どうぞ使ってください」って言ってくれた",d:"テーブルに「電源ご利用不可」の札",n:"テーブルに「電源ご自由にどうぞ」の札",k:"ご利用不可って書いてありますよ！気づいて！",w:"電源を使ってはいけないのは本人"},
+ {a:"yuto",t:"この投稿が1万いいねいったら彼女に告白します",d:"夜の机に小さな花束と手紙の封筒。花束のカードに「付き合って1年 ありがとう」",n:"夜の机に小さな花束と手紙の封筒。花束のカードに「伝えたいことがあります」",k:"カードに「付き合って1年」って書いてあるけど",w:"もう付き合って1年たっている"},
+ {a:"rina",t:"推しのライブ全落ち…誰か譲ってください",d:"落選メールの画面。手元に発券済みのチケットが見切れている",n:"落選メールが並んだスマホ画面",k:"右下のチケットは何？",w:"チケットを持っている"},
+ {a:"taku",t:"バズって通知止まらん、こわい",d:null,n:null,k:"いいね2件で通知止まらないことある？",w:"この投稿自体のいいねが2件しかない",ld:2,ln:12483},
+ {a:"kenji",t:"時給1000円で月50万稼いだ方法教えます",tn:"時給1250円で月20万。ギリギリの家計簿を公開します",d:null,n:null,k:"時給1000円で月50万は500時間労働",w:"時給1000円で月50万だと500時間働くことになる"},
+ {a:"yui",t:"ギター買った！初挑戦🎸 指痛いけどがんばる",d:"床に置いた新品のギター。つやつやのボディに、スマホで撮影しているおじさんが映り込んでいる",n:"床に置いた新品のギター。ボディには部屋の照明だけが映っている",k:"ゆいぴ（おじさん）で草",w:"撮っているのはおじさん。女子のふりをしたアカウント"}
+];
+// デマにならない普段の投稿（ひっかけを含む）。遊ぶ日付や季節で真偽が変わるものは入れない
+const F=[
+ {a:"mai",t:"今日会議3本。帰りたい",n:"夕方のオフィスのデスク。書類の山とノートパソコン、飲みかけのマグカップ",f:"base01"},
+ {a:"neko",t:"うちの猫、箱から出てこない",n:"段ボール箱から顔を出す茶トラ猫",f:"base02"},
+ {a:"hono",t:"新しいカフェ開拓。ラテアートかわいい",n:"ハートのラテアート",f:"base03"},
+ {a:"masa",t:"〆のラーメン最高",n:"湯気の立つ豚骨ラーメン",f:"base04"},
+ {a:"chi",t:"作り置き5品完成。えらい",n:"保存容器に並んだおかず5品",f:"base05"},
+ {a:"yuto",t:"今日は脚の日。階段が怖い",n:"ジムのスクワットラック",f:"base06"},
+ {a:"shun",t:"夜行バスで移動中。寝れない"},
+ {a:"masa",t:"深夜のラーメン屋で食券買うの、毎回ちょっと緊張する",n:"深夜のラーメン屋の券売機",f:"base07"},
+ {a:"neko",t:"コンビニの店員さんがめちゃくちゃ優しかった。いい日",n:"レジ袋に入った肉まんとお茶",f:"base08"},
+ {a:"momo",t:"新しいスニーカー買った。汚したくなくて履けない",n:"箱に入った真っ白なスニーカー",f:"base09"},
+ {a:"piyo",t:"息子、ブロックで謎の巨大ロボ作ってた",n:"床に置かれたブロックのロボット",f:"base10"},
+ {a:"taku",t:"電車で寝てて、隣の人の肩借りてた。ほんとすみません"},
+ {a:"mai",t:"エレベーターで社長と二人きりになった。無言の30秒が長すぎた"},
+ {a:"mai",t:"仕事終わりのコンビニスイーツが生きがい"},
+ {a:"neko",t:"猫に起こされて二度寝できない朝"},
+ {a:"neko",t:"猫がキーボードの上で寝てて仕事にならない"},
+ {a:"hono",t:"読みかけの小説、気づいたら終電の時間だった"},
+ {a:"hono",t:"カフェで隣の人と同じ本読んでて気まずかった"},
+ {a:"masa",t:"替え玉2回は罪の味"},
+ {a:"masa",t:"ラーメン屋のおっちゃんに顔覚えられてた。嬉しいような恥ずかしいような"},
+ {a:"chi",t:"冷蔵庫の残り物で作ったスープが一番おいしいの、ちょっと悔しい"},
+ {a:"chi",t:"にんにく入れすぎた。明日誰とも会えない"},
+ {a:"yuto",t:"プロテインの味、結局バニラに戻ってくる"},
+ {a:"yuto",t:"筋肉痛で箸が重い"},
+ {a:"shun",t:"知らない町の銭湯、最高だった"},
+ {a:"shun",t:"ゲストハウスで知り合った人と朝まで話してた"},
+ {a:"rina",t:"推しの新曲、一日中リピートしてる"},
+ {a:"momo",t:"買ったばかりの傘を電車に忘れた"},
+ {a:"momo",t:"観葉植物の新芽が出てた。地味に嬉しい"},
+ {a:"piyo",t:"息子に「ママの好きな食べ物なに？」って聞かれて答えたら「ふーん」で終わった"},
+ {a:"piyo",t:"保育園のお迎え、息子が先生と離れたくなくて泣いてた。ママは複雑"},
+ {a:"taku",t:"スマホの充電1%で家に着いた。勝った"},
+ {a:"taku",t:"寝る前に動画見始めたら朝だった"},
+ {a:"kenji",t:"朝5時起き、今日も継続中"},
+ {a:"yui",t:"ネイル変えた。気分上がる"},
+ {a:"kohei",t:"自炊しようと思って買った野菜が、冷蔵庫で泣いてる"}
+];
+const FLAME=["いや本当の話でしょ、失礼すぎ","ツッコミ外してて草","見当違いのリプで晒されてる人いる"];
+const TIMES=["2分","9分","24分","48分","1時間","2時間","3時間","5時間"];
+const KEY="dema-zukan-v1";
+const GAME_URL="https://xiximurakojin.github.io/8bandema/";
+const xs=t=>`<a class="btn xb" href="https://x.com/intent/tweet?text=${encodeURIComponent(t)}&hashtags=${encodeURIComponent("8番デマ口")}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener">Xでつぶやく</a>`;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=(a,b)=>a+Math.random()*(b-a)|0;
+const man=n=>n>=10000?(n/10000).toFixed(1)+"万":n.toLocaleString();
+let day=1,posts=[],runT=[],runF=[],cur=null;
+let found=[];try{found=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(found))}catch(e){}};
+const SK="dema-stats-v1";
+let st={clears:0,flames:0,misses:0,got:[]};try{Object.assign(st,JSON.parse(localStorage.getItem(SK))||{})}catch(e){}
+const ss=()=>{try{localStorage.setItem(SK,JSON.stringify(st))}catch(e){}};
+const fails=()=>st.flames+st.misses;
+const ACH=[
+ ["first","ツッコミデビュー","はじめて嘘松を見破った",()=>found.length>=1],
+ ["flame1","はじめての炎上","本当の話にツッコんでしまった",()=>st.flames>=1],
+ ["miss1","バズを取られた","はじめてツッコミを取られた",()=>st.misses>=1],
+ ["clear1","8日目の朝","はじめてデマ口を抜けた",()=>st.clears>=1],
+ ["clear3","デマ口の常連","3回クリアした",()=>st.clears>=3],
+ ["clear10","デマ口の主","10回クリアした",()=>st.clears>=10],
+ ["z5","嘘松ハンター","図鑑を5種類埋めた",()=>found.length>=5],
+ ["z10","嘘松コレクター","図鑑を10種類埋めた",()=>found.length>=10],
+ ["zall","嘘松博士","図鑑をコンプリートした",()=>found.length>=T.length],
+ ["flame10","炎上芸人","10回炎上した",()=>st.flames>=10],
+ ["miss10","寝る子は騙される","10回ツッコミを取られた",()=>st.misses>=10],
+ ["fail30","七転び八起き","失敗30回。それでも開く",()=>fails()>=30]
+];
+const zc=()=>{document.querySelectorAll(".zc").forEach(e=>e.textContent=`${found.length}/${T.length}`);document.querySelectorAll(".ac").forEach(e=>e.textContent=`${st.got.length}/${ACH.length}`)};
+function check(){
+  const nw=ACH.filter(a=>!st.got.includes(a[0])&&a[3]());
+  nw.forEach(a=>st.got.push(a[0]));ss();zc();
+  nw.forEach((a,i)=>setTimeout(()=>{const t=document.createElement("div");t.className="toast";t.textContent="🏆 実績解除："+a[1];document.body.append(t);setTimeout(()=>t.remove(),2900)},i*3000));
+}
+function ach(){
+  open(`<h3>実績</h3><p>${st.got.length}/${ACH.length} 解除　クリア${st.clears}回・炎上${st.flames}回・取られた${st.misses}回</p><div class="bar2"><i style="width:${st.got.length/ACH.length*100}%"></i></div>
+  <div class="zk">${ACH.map(a=>{const ok=st.got.includes(a[0]);return`<div class="ai${ok?"":" lock"}"><div class="md">${ok?"★":"？"}</div><div><b>${ok?a[1]:"？？？"}</b>${a[2]}</div></div>`}).join("")}</div>
+  <div class="row"><button class="btn" data-x="cancel">閉じる</button></div>`);
+}
+
+// 1周（7日間）のあいだ、同じ投稿は1回しか出さない
+function startRun(){runT=sh(T.map((_,i)=>i));runF=sh(F)}
+function build(){
+  if(runT.length<3)runT=runT.concat(sh(T.map((_,i)=>i).filter(i=>!runT.includes(i))));
+  if(runF.length<4)runF=runF.concat(sh(F.filter(f=>!runF.includes(f))));
+  const tw=runT.splice(0,3),fl=runF.splice(0,4);
+  let di=-1;
+  if(Math.random()<.55){const fresh=tw.filter(i=>!found.includes(i));di=(fresh.length?sh(fresh):sh(tw))[0]}
+  const items=[...tw.map(i=>({src:T[i],ti:i,dema:i===di})),...fl.map(f=>({src:f,dema:false,filler:true}))];
+  posts=sh(items).map((p,k)=>{
+    const s=p.src,dm=p.dema;
+    const like=dm&&s.ld!=null?s.ld:(!dm&&s.ln!=null?s.ln:rnd(3,900));
+    const file=p.filler?s.f:(s.d?`dema${String(p.ti+1).padStart(2,"0")}_${dm?"d":"n"}`:null);
+    return{...p,id:k,file,acc:A[s.a],text:!dm&&s.tn?s.tn:s.t,img:p.filler?s.n:(dm?s.d:s.n),like,rt:like<10?0:rnd(0,like/4),rep:rnd(0,40),time:TIMES[k]};
+  });
+}
+const ic={r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>',t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4 3 8l4 4M3 8h13a4 4 0 0 1 4 4v1M17 20l4-4-4-4M21 16H8a4 4 0 0 1-4-4v-1"/></svg>',l:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>'};
+const pic=(f,alt)=>`<img src="img/${f}.jpg" alt="${esc(alt)}" loading="lazy">`;
+const ph=p=>p.img?`<button class="ph" data-img="${p.id}" aria-label="画像を拡大">${p.file?pic(p.file,p.img):"📷 "+esc(p.img)}</button>`:"";
+function render(){
+  $("#dayLbl").textContent=day+"日目";
+  $("#dots").innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<day-1?"on":""}"></i>`).join("");
+  $("#feed").innerHTML=posts.map(p=>`<article class="post">
+    <div class="av" style="background:${p.acc[2]}">${esc(p.acc[0][0])}</div>
+    <div style="flex:1"><div class="meta"><b>${esc(p.acc[0])}</b> @${esc(p.acc[1])}・${p.time}</div>
+    <div class="txt">${esc(p.text)}</div>${ph(p)}
+    <div class="acts"><button class="rp" data-rp="${p.id}" aria-label="リプライでツッコむ">${ic.r}${p.rep}</button><button tabindex="-1">${ic.t}${p.rt.toLocaleString()}</button><button tabindex="-1">${ic.l}${p.like.toLocaleString()}</button></div></div></article>`).join("");
+  scrollTo(0,0);
+}
+function cut(text){const d=document.createElement("div");d.className="daycut";d.textContent=text;document.body.append(d);setTimeout(()=>d.remove(),1300)}
+function open(html){$("#card").classList.remove("wide");$("#card").innerHTML=html;$("#card").scrollTop=0;$("#ov").classList.remove("hide");$("#card").querySelector("button")?.focus()}
+function close(){$("#ov").classList.add("hide")}
+const mini=p=>`<div class="mini"><b>${esc(p.acc[0])}</b><br>${esc(p.text)}${p.file?pic(p.file,p.img):p.img?`<br><span style="color:var(--sub)">📷 ${esc(p.img)}</span>`:""}</div>`;
+const rep=(acc,to,text,like,hot)=>`<div class="rep${hot?" hot":""}"><div class="av s" style="background:${acc[2]}">${esc(acc[0][0])}</div><div class="bub"><b>${esc(acc[0])}</b> <span>@${esc(to)}</span><br>${esc(text)}</div>${like!=null?`<div class="lk">♥ ${man(like)}</div>`:""}</div>`;
+
+function reply(p){
+  cur=p;
+  open(`<h3>ツッコむ？</h3>${mini(p)}<div class="row"><button class="btn" data-x="cancel">やめる</button><button class="btn pri" data-x="send">リプライ</button></div>`);
+}
+function send(){
+  const p=cur;
+  if(p.dema){
+    const last=day===7,isNew=!found.includes(p.ti);
+    if(isNew){found.push(p.ti);save();zc()}
+    check();
+    open(`<h3>ツッコミ成功</h3>${mini(p)}<div class="thread">${rep(YOU,p.acc[1],p.src.k,rnd(12000,58000),true)}</div>
+    <div class="why">${esc(p.src.w)}</div>${isNew?`<p class="new">嘘松図鑑 No.${String(p.ti+1).padStart(2,"0")} に登録しました</p>`:""}
+    <div class="row">${xs(`嘘松を見破った！\n「${p.text}」\n→ ${p.src.k}\n`)}<button class="btn pri" data-x="${last?"clear":"next"}">${last?"寝る…":"寝る（"+(day+1)+"日目へ）"}</button></div>`);
+  }else{
+    st.flames++;check();
+    open(`<h3>炎上しました</h3><p>このポストは本当でした。</p>${mini(p)}<div class="thread">${rep(YOU,p.acc[1],"それ嘘松では？",null)}${sh(FLAME).map((f,i)=>rep(Object.values(A)[rnd(0,Object.keys(A).length)],"you",f,rnd(200,3000))).join("")}</div>
+    <div class="row">${xs(`本当の話にツッコんで炎上した…\n${day}日目で1日目に逆戻り\n`)}<button class="btn pri" data-x="reset">1日目に戻る</button></div>`);
+  }
+}
+function sleep(){
+  const d=posts.find(p=>p.dema);
+  if(d){
+    const r=RIVAL[rnd(0,RIVAL.length)];st.misses++;check();
+    open(`<h3>ツッコミを取られた</h3><p>寝ている間に、別の人のツッコミがバズっていた。</p>${mini(d)}<div class="thread">${rep(r,d.acc[1],d.src.k,rnd(48000,120000),true)}</div>
+    <div class="why">${esc(d.src.w)}</div><div class="row">${xs(`嘘松を見逃して、ツッコミを取られた…\n${day}日目で1日目に逆戻り\n`)}<button class="btn pri" data-x="reset">1日目に戻る</button></div>`);
+  }
+  else if(day===7)clear();
+  else{day++;build();render();cut(day+"日目")}
+}
+function clear(){
+  st.clears++;
+  open(`<div class="signtop" style="background:var(--sign);color:var(--black);margin:-22px -22px 16px;border-radius:16px 16px 0 0"><div class="num">8</div><h1 style="font-size:34px">8日目の朝<small>デマ口を抜けました</small></h1></div>
+  <p>7日間、一度も嘘松に騙されず、一度も炎上しませんでした。</p><p>嘘松図鑑 ${found.length}/${T.length}</p>
+  <div class="row">${xs(`8日目の朝を迎えた！\n7日間、嘘松に騙されず炎上もしなかった\n嘘松図鑑 ${found.length}/${T.length}\n`)}<a class="btn" href="https://xiximurakojin.github.io/" target="_blank" rel="noopener">ほかのゲームも見る</a></div>
+  <div class="row"><button class="btn" data-x="ach">実績を見る</button><button class="btn pri" data-x="again">もう一度</button></div>`);
+  cut("8日目");check();
+}
+function zukan(){
+  open(`<h3>嘘松図鑑</h3><p>${found.length}/${T.length} 種類を見破った</p><div class="bar2"><i style="width:${found.length/T.length*100}%"></i></div>
+  <div class="zk">${T.map((s,i)=>{const no=`<span class="no">No.${String(i+1).padStart(2,"0")}</span>`;
+    return found.includes(i)?`<div class="zi">${no}<b>${esc(A[s.a][0])}</b><br>${esc(s.t)}${s.d?pic(`dema${String(i+1).padStart(2,"0")}_d`,s.d):""}<div class="k">ツッコミ：${esc(s.k)}</div></div>`
+    :`<div class="zi lock">${no}？？？</div>`}).join("")}</div>
+  <div class="row"><button class="btn" data-x="cancel">閉じる</button></div>`);
+}
+function list(){
+  const no=i=>String(i+1).padStart(2,"0");
+  open(`<h3>投稿一覧（開発用）</h3><p>普段の投稿 ${F.length}件・ペア投稿 ${T.length}件。ペアは左が正常版、右がデマ版。</p><div class="lg">
+  <h4>普段の投稿</h4>${F.map(f=>`<div class="zi"><b>${esc(A[f.a][0])}</b><br>${esc(f.t)}${f.f?pic(f.f,f.n):""}</div>`).join("")}
+  <h4>ペア投稿</h4>${T.map((s,i)=>`<div class="zi"><span class="no">No.${no(i)}</span><b>${esc(A[s.a][0])}</b><br>${esc(s.t)}${s.tn?`<br><span style="color:var(--sub)">正常版の本文：${esc(s.tn)}</span>`:""}${s.d?`<div class="pr"><div>正常${pic(`dema${no(i)}_n`,s.n)}</div><div>デマ${pic(`dema${no(i)}_d`,s.d)}</div></div>`:""}${s.ln!=null?`<br><span style="color:var(--sub)">いいね：正常 ${s.ln} / デマ ${s.ld}</span>`:""}<div class="k">ツッコミ：${esc(s.k)}</div><span style="color:var(--sub)">バレポイント：${esc(s.w)}</span></div>`).join("")}
+  </div><div class="row"><button class="btn" data-x="cancel">閉じる</button></div>`);
+  $("#card").classList.add("wide");
+}
+function reset(){day=1;startRun();build();render();close();cut("1日目")}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="startBtn"){$("#title").classList.add("hide");$("#game").classList.remove("hide");reset();return}
+  if(b.id==="sleepBtn")return sleep();
+  if(b.dataset.rp!=null)return reply(posts[b.dataset.rp]);
+  if(b.dataset.img!=null){const p=posts[b.dataset.img];return open(`<div class="lb">${p.file?pic(p.file,p.img):`<div class="ph">📷 ${esc(p.img)}</div>`}</div><div class="row"><button class="btn" data-x="cancel">閉じる</button></div>`)}
+  const x=b.dataset.x;
+  if(x==="cancel")close();else if(x==="send")send();else if(x==="reset"||x==="again")reset();
+  else if(x==="clear")clear();else if(x==="zukan")zukan();else if(x==="ach")ach();
+  else if(x==="next"){day++;build();render();close();cut(day+"日目")}
+});
+$("#ov").addEventListener("click",e=>{if(e.target.id==="ov")close()});
+addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+zc();check();
+}
+</script>
+</body>
+</html>

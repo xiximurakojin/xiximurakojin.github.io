@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tuittou</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0b08;
+    --panel:#0f100c;
+    --panel2:#15160f;
+    --border:#272a1f;
+    --text:#dcded2;
+    --text-dim:#7d8372;
+    --text-dim2:#565c4d;
+    --ember:#b4462a;
+    --ember-bright:#e35c34;
+    --spirit:#9fd8b0;
+    --spirit-dim:#5f7d68;
+    --danger:#d43a26;
+    --heart:#e35c8a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{ background:var(--bg); color:var(--text); font-family:'Zen Kaku Gothic New', sans-serif; height:100%; overflow:hidden; }
+  body{
+    background-image:
+      radial-gradient(ellipse at 50% -10%, rgba(180,70,42,0.07), transparent 60%),
+      radial-gradient(ellipse at 50% 110%, rgba(20,20,15,0.9), var(--bg) 70%);
+    min-height:100vh; display:flex; justify-content:center;
+  }
+  #frame{
+    width:100%; max-width:440px; height:100vh; height:100dvh;
+    background:var(--panel);
+    border-left:1px solid var(--border); border-right:1px solid var(--border);
+    position:relative; display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .mincho{ font-family:'Shippori Mincho', serif; }
+  svg{ display:block; }
+  button{ font-family:inherit; }
+  input{ font-family:inherit; }
+
+  /* ---------- INTRO ---------- */
+  #intro{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:48px 28px; gap:22px; }
+  #intro .logo{ font-size:38px; letter-spacing:0.08em; }
+  #intro .tagline{ font-family:'Shippori Mincho', serif; font-style:italic; color:var(--ember-bright); font-size:15px; letter-spacing:0.05em; }
+  .credit{ margin-top:18px; font-size:11px; color:var(--text-dim2); line-height:1.9; letter-spacing:0.05em; }
+  .credit a{ color:var(--text-dim); text-decoration:none; border-bottom:1px dotted var(--text-dim2); }
+  .credit a:hover{ color:var(--spirit); border-color:var(--spirit); }
+  .auth-carry{ font-size:10.5px; color:var(--spirit-dim); display:none; }
+  #intro p{ color:var(--text-dim); font-size:13.5px; line-height:2; max-width:300px; }
+  #intro .em{ color:var(--text); }
+  #startBtn, .restartBtn, .primary-btn{
+    margin-top:10px; background:linear-gradient(180deg, var(--ember-bright), var(--ember));
+    color:#111; border:none; font-weight:700; font-size:14px;
+    letter-spacing:0.1em; padding:14px 34px; border-radius:22px; cursor:pointer;
+    box-shadow:0 0 22px rgba(227,92,52,0.35); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  #startBtn:hover, .restartBtn:hover, .primary-btn:hover{ transform:translateY(-1px); box-shadow:0 0 30px rgba(227,92,52,0.55); }
+
+  /* ---------- AUTH ---------- */
+  #authScreen{ display:none; flex:1; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:44px 28px; gap:20px; }
+  #authScreen .logo{ font-size:26px; }
+  #authScreen .auth-sub{ font-size:12px; color:var(--text-dim); letter-spacing:0.05em; margin-bottom:4px; }
+  #authForm{ width:100%; max-width:280px; display:flex; flex-direction:column; gap:16px; }
+  .auth-field{ text-align:left; }
+  .auth-field label{ font-size:11px; color:var(--text-dim); display:block; margin-bottom:6px; letter-spacing:0.05em; }
+  .auth-field input{ width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:13.5px; padding:11px 12px; border-radius:4px; outline:none; }
+  .auth-field input:focus{ border-color:var(--spirit-dim); }
+  .auth-note{ font-size:10.5px; color:var(--text-dim2); max-width:280px; line-height:1.8; }
+
+  /* ---------- APP SHELL ---------- */
+  #app{ display:none; flex-direction:column; flex:1; min-height:0; overflow:hidden; }
+  header{
+    flex-shrink:0; background:rgba(15,16,12,0.95);
+    border-bottom:1px solid var(--border); padding:12px 16px 12px;
+  }
+  header .toprow{ display:flex; align-items:baseline; justify-content:space-between; }
+  header .logo{ font-family:'Shippori Mincho', serif; font-size:18px; letter-spacing:0.05em; }
+  header .day{ font-size:10.5px; color:var(--text-dim); letter-spacing:0.05em; }
+
+  .gauges{ display:flex; gap:16px; margin-top:11px; }
+  .gauge-block{ flex:1; }
+  .gauge-label{ font-size:10.5px; color:var(--text); letter-spacing:0.03em; margin-bottom:2px; display:flex; align-items:baseline; gap:5px; }
+  .gauge-label b{ color:var(--heart); font-weight:700; }
+  .gauge-sub{ font-size:9px; color:var(--text-dim2); margin-bottom:5px; }
+  .heart-track{ display:flex; gap:3px; }
+  .heart-dot{ width:8px; height:8px; border-radius:50%; background:var(--border); transition:all .3s ease; }
+  .heart-dot.lit{ background:var(--heart); box-shadow:0 0 6px rgba(227,92,138,0.75); }
+
+  .incense-wrap{ position:relative; height:18px; display:flex; align-items:center; }
+  .incense-stick{ height:3px; background:linear-gradient(90deg,#5b4636,#3a2c22); transition:width .5s ease; position:relative; }
+  .incense-tip{ width:6px; height:6px; border-radius:50%; background:var(--ember-bright); box-shadow:0 0 8px 2px rgba(227,92,52,0.8); flex-shrink:0; animation:emberPulse 1.8s infinite ease-in-out; }
+  @keyframes emberPulse{ 0%,100%{ opacity:0.75; transform:scale(1);} 50%{ opacity:1; transform:scale(1.25);} }
+  .smoke{ position:absolute; left:-2px; top:-12px; width:2px; height:12px; background:linear-gradient(to top, rgba(200,200,190,0.35), transparent); filter:blur(1.5px); animation:smokeRise 3s infinite ease-in-out; opacity:0.5; }
+  @keyframes smokeRise{ 0%{ transform:translateY(0); opacity:0.4;} 50%{ transform:translateY(-8px) translateX(2px); opacity:0.15;} 100%{ transform:translateY(-16px) translateX(-2px); opacity:0;} }
+
+  /* ---------- TABS PANELS ---------- */
+  .panel{ display:none; flex:1; min-height:0; flex-direction:column; }
+  .panel.active{ display:flex; }
+
+  /* ---------- FEED / POSTS ---------- */
+  #feed{ flex:1; min-height:0; padding:10px 12px 100px; display:flex; flex-direction:column; gap:0; overflow-y:auto; }
+  .post{ border-bottom:1px solid var(--border); padding:12px 4px; animation:fadeIn .45s ease; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:translateY(0);} }
+  .post.mine{ background:rgba(159,216,176,0.03); }
+  .post.system{ background:rgba(212,58,38,0.06); }
+  .post-head{ display:flex; align-items:flex-start; gap:9px; }
+  .avatar{ width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Shippori Mincho', serif; font-size:14px; color:#0a0b08; font-weight:700; flex-shrink:0; }
+  .post-main{ flex:1; min-width:0; }
+  .post-nameline{ display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; }
+  .post-name{ font-size:13.5px; font-weight:700; }
+  .post-handle, .post-time{ font-size:12px; color:var(--text-dim); }
+  .post-tag{ font-size:10px; color:var(--text-dim2); background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:1px 6px; }
+  .post-body{ font-size:13.5px; line-height:1.7; color:var(--text); white-space:pre-wrap; margin-top:2px; }
+  .post-foot{ margin-top:9px; display:flex; gap:26px; }
+  .icon-btn{ display:flex; align-items:center; gap:5px; background:none; border:none; color:var(--text-dim); font-size:12px; cursor:pointer; padding:2px; font-family:inherit; }
+  .icon-btn svg{ width:15px; height:15px; }
+  .icon-btn.like.active{ color:var(--heart); }
+  .icon-btn.like.active svg{ fill:var(--heart); stroke:var(--heart); }
+  .icon-btn.reply.active{ color:var(--spirit); }
+
+  .reply-thread{ margin-top:8px; margin-left:16px; padding-left:12px; border-left:2px solid var(--border); display:flex; flex-direction:column; gap:10px; }
+  .reply-item{ display:flex; gap:8px; }
+  .reply-item .avatar{ width:26px; height:26px; font-size:11px; }
+  .reply-body{ font-size:12.5px; color:var(--text); line-height:1.6; }
+  .reply-name{ font-size:12px; font-weight:700; }
+  .reply-handle{ font-size:11px; color:var(--text-dim); margin-left:4px; }
+
+  /* ---------- POST TAB (X風コンポーズ) ---------- */
+  #postPanel{ flex:1; min-height:0; overflow-y:auto; padding-bottom:90px; display:flex; flex-direction:column; }
+  .compose-bar{ position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:var(--panel); border-bottom:1px solid var(--border); }
+  .compose-cancel{ background:none; border:none; color:var(--text); font-size:13.5px; cursor:pointer; padding:4px 2px; }
+  .compose-day{ font-size:11px; color:var(--text-dim); }
+  .compose-post{ background:linear-gradient(180deg, var(--ember-bright), var(--ember)); color:#111; border:none; border-radius:18px; font-size:13px; font-weight:700; padding:8px 18px; cursor:pointer; box-shadow:0 0 14px rgba(227,92,52,0.3); }
+  .compose-post:disabled{ opacity:0.35; cursor:not-allowed; box-shadow:none; }
+  .compose-body{ display:flex; gap:11px; padding:16px 14px 12px; min-height:128px; }
+  .compose-main{ flex:1; min-width:0; }
+  .compose-name{ font-size:12.5px; color:var(--text-dim); margin-bottom:4px; }
+  .compose-name b{ color:var(--text); font-weight:700; margin-right:4px; }
+  .compose-text{ font-size:15px; line-height:1.75; white-space:pre-wrap; word-break:break-word; }
+  .caret{ display:inline-block; width:2px; height:1.05em; background:var(--spirit); margin-left:1px; vertical-align:-2px; animation:caretBlink 0.9s steps(1) infinite; }
+  @keyframes caretBlink{ 50%{ opacity:0; } }
+  .compose-meters{ display:flex; flex-direction:column; gap:7px; padding:10px 14px 12px 61px; border-bottom:1px solid var(--border); }
+  .chip-section{ padding:12px 14px 2px; }
+  .chip-label{ font-size:10.5px; color:var(--text-dim); letter-spacing:0.08em; margin-bottom:7px; }
+  .chip-row{ display:flex; flex-wrap:wrap; gap:7px; padding-bottom:8px; }
+  .chip-row::-webkit-scrollbar{ display:none; }
+  .chip{ flex-shrink:0; background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:12.5px; padding:8px 14px; border-radius:18px; cursor:pointer; transition:all .15s ease; position:relative; white-space:nowrap; }
+  .chip:hover{ border-color:var(--spirit-dim); }
+  .chip.active{ background:rgba(159,216,176,0.14); border-color:var(--spirit); color:var(--spirit); font-weight:700; }
+  .chip:disabled{ opacity:0.35; cursor:not-allowed; text-decoration:line-through; }
+  .chip .used-tag{ font-size:9px; margin-left:5px; text-decoration:none; display:inline-block; color:var(--danger); font-weight:700; }
+  .chip-note{ font-size:10.5px; color:var(--text-dim2); padding:0 14px; margin-top:-2px; min-height:14px; }
+  .compose-lurk{ margin:18px auto 0; background:none; border:none; color:var(--text-dim); font-size:12px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:8px; }
+  .compose-lurk:hover{ color:var(--text); }
+  .a-level-item{ font-size:11px; color:var(--text-dim); display:flex; align-items:center; gap:7px; }
+  .a-level-item .lvl-label{ min-width:32px; color:var(--text); font-weight:700; font-size:11.5px; }
+  .a-level-item .lvl-dots{ display:flex; gap:3px; }
+  .a-level-item .lvl-range{ color:var(--text-dim2); font-size:10px; }
+  .a-level-item.down .lvl-down{ color:var(--spirit); font-weight:700; font-size:11px; }
+  .lvl-dot{ width:6px; height:6px; border-radius:50%; display:inline-block; }
+  .post-locked{ text-align:center; color:var(--text-dim); font-size:12.5px; margin-top:70px; line-height:2; }
+
+  /* ---------- NOTIF TAB ---------- */
+  #notifPanel{ flex:1; min-height:0; overflow-y:auto; padding-bottom:100px; }
+  .notif-row{ display:flex; gap:10px; align-items:center; padding:11px 16px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .15s ease; }
+  .notif-row:hover{ background:var(--panel2); }
+  .notif-row.unread{ background:rgba(159,216,176,0.03); }
+  .notif-body{ font-size:12.5px; line-height:1.6; flex:1; min-width:0; }
+  .notif-name{ font-weight:700; }
+  .notif-text{ color:var(--text-dim); }
+  .notif-resolved-tag{ font-size:10px; color:var(--text-dim2); margin-left:4px; }
+  .notif-empty{ text-align:center; color:var(--text-dim2); font-size:12.5px; margin-top:70px; line-height:1.9; }
+  .notif-sheet-from{ font-size:11px; color:var(--text-dim); margin-bottom:8px; }
+  .notif-sheet-text{ font-size:13.5px; line-height:1.8; margin-bottom:16px; }
+
+  /* ---------- DM ---------- */
+  #dmPanel{ flex:1; min-height:0; display:flex; flex-direction:column; overflow-y:auto; padding-bottom:100px; }
+  .dm-empty{ color:var(--text-dim2); font-size:12.5px; text-align:center; margin-top:60px; line-height:1.9; }
+  .dm-thread-row{ display:flex; gap:11px; align-items:center; padding:13px 16px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .15s ease; }
+  .dm-thread-row:hover{ background:var(--panel2); }
+  .dm-thread-meta{ flex:1; min-width:0; }
+  .dm-thread-name{ font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .dm-thread-preview{ font-size:12px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .dm-unread-dot{ width:7px; height:7px; border-radius:50%; background:var(--danger); box-shadow:0 0 5px rgba(212,58,38,0.7); flex-shrink:0; }
+  .dm-thread-header{ position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px; padding:12px 14px; border-bottom:1px solid var(--border); background:var(--panel); font-size:13.5px; font-weight:700; }
+  .dm-back-btn{ background:none; border:none; color:var(--text); cursor:pointer; display:flex; align-items:center; padding:4px; }
+  .dm-back-btn svg{ width:18px; height:18px; }
+  .dm-msgwrap{ display:flex; flex-direction:column; gap:12px; padding:14px; }
+  .dm-bubble{ max-width:78%; padding:10px 13px; border-radius:14px; font-size:13px; line-height:1.7; animation:fadeIn .4s ease; }
+  .dm-bubble.them{ align-self:flex-start; background:var(--panel2); border:1px solid var(--border); border-bottom-left-radius:3px; }
+  .dm-bubble.them.danger-msg{ border-color:rgba(212,58,38,0.5); background:rgba(212,58,38,0.08); }
+  .dm-bubble.them.mystery{ border-color:rgba(227,92,52,0.4); background:rgba(227,92,52,0.06); animation:fadeIn .4s ease, mysteryJitter 3.5s infinite; }
+  @keyframes mysteryJitter{ 0%,96%,100%{ transform:translateX(0);} 97%{ transform:translateX(-1px);} 98%{ transform:translateX(1px);} }
+  .dm-bubble.me{ align-self:flex-end; background:rgba(159,216,176,0.1); border:1px solid var(--spirit-dim); border-bottom-right-radius:3px; }
+  .dm-sender{ font-size:10.5px; color:var(--text-dim); margin-bottom:6px; }
+  .dm-choices{ display:flex; flex-direction:column; gap:6px; align-self:flex-start; max-width:82%; }
+  .dm-choice-btn{ background:var(--panel2); border:1px solid var(--border); color:var(--text); font-size:12.5px; padding:9px 13px; border-radius:12px; text-align:left; cursor:pointer; transition:border-color .15s ease; }
+  .dm-choice-btn:hover{ border-color:var(--ember-bright); }
+  .dm-ignored{ align-self:flex-end; font-size:11px; color:var(--text-dim2); font-style:italic; }
+
+  /* ---------- TAB BAR ---------- */
+  #tabbar{
+    display:none; position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:440px;
+    background:rgba(12,13,9,0.97); border-top:1px solid var(--border); z-index:6;
+    padding-bottom:env(safe-area-inset-bottom, 0);
+  }
+  .tab-btn{ flex:1; background:none; border:none; padding:11px 0 9px; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--text-dim); cursor:pointer; position:relative; }
+  .tab-btn svg{ width:21px; height:21px; }
+  .tab-btn.active{ color:var(--text); }
+  .tab-btn.active svg{ stroke:var(--spirit); }
+  .tab-btn .tlabel{ font-size:9px; letter-spacing:0.02em; }
+  .tab-badge{ position:absolute; top:6px; right:calc(50% - 14px); width:8px; height:8px; border-radius:50%; background:var(--danger); box-shadow:0 0 6px rgba(212,58,38,0.8); display:none; }
+  .tab-badge.show{ display:block; }
+  .tab-badge-num{ position:absolute; top:2px; right:calc(50% - 22px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--danger); color:#fff; font-size:9px; font-weight:700; display:none; align-items:center; justify-content:center; line-height:1; box-shadow:0 0 6px rgba(212,58,38,0.7); }
+  .tab-badge-num.show{ display:flex; }
+
+  /* ---------- ULTIMATE BUTTON ---------- */
+  #ultimateBtn{
+    display:none; position:fixed; bottom:76px; right:18px; z-index:7;
+    width:56px; height:56px; border-radius:50%;
+    background:linear-gradient(180deg, var(--ember-bright), var(--ember));
+    align-items:center; justify-content:center; flex-direction:column; border:none; cursor:pointer;
+    box-shadow:0 4px 20px rgba(227,92,52,0.5); font-size:20px; color:#111;
+    animation:ultimatePulse 1.8s infinite ease-in-out;
+  }
+  @keyframes ultimatePulse{ 0%,100%{ box-shadow:0 4px 20px rgba(227,92,52,0.5);} 50%{ box-shadow:0 4px 30px rgba(227,92,52,0.85);} }
+  #ultimateBtn.locked{ background:var(--panel2); border:1px solid var(--border); animation:none; box-shadow:none; }
+  #ultimateBtn .u-label{ font-size:7px; margin-top:1px; letter-spacing:0.02em; }
+  #ultimateBtn.disabled{ opacity:0.35; pointer-events:none; animation:none; }
+
+  /* ---------- SHEETS ---------- */
+  .sheet-overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:8; display:none; align-items:flex-end; justify-content:center; }
+  .sheet-overlay.show{ display:flex; }
+  .sheet{
+    width:100%; max-width:440px; background:var(--panel2); border-top:1px solid var(--border);
+    border-radius:16px 16px 0 0; padding:18px 16px calc(20px + env(safe-area-inset-bottom,0));
+    animation:sheetUp .25s ease;
+  }
+  @keyframes sheetUp{ from{ transform:translateY(30px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  .sheet-title{ font-size:13px; color:var(--text-dim); text-align:center; margin-bottom:14px; }
+  .sheet-warn{ font-size:12px; color:var(--ember-bright); text-align:center; margin-bottom:16px; line-height:1.8; }
+  .sheet-btn-row{ display:flex; gap:8px; }
+  .sheet-btn-row button{ flex:1; padding:12px; border-radius:8px; font-size:12.5px; font-weight:700; cursor:pointer; border:1px solid var(--border); }
+  .sheet-danger-btn{ background:linear-gradient(180deg, var(--ember-bright), var(--ember)); color:#111; border:none; }
+  .sheet-cancel-btn{ background:var(--panel); color:var(--text); }
+
+  /* ---------- danger state ---------- */
+  body.danger #frame{ animation:shakeSubtle 0.4s ease-in-out infinite; }
+  @keyframes shakeSubtle{ 0%,100%{ transform:translateX(0);} 25%{ transform:translateX(-1px);} 75%{ transform:translateX(1px);} }
+  body.danger header{ box-shadow:0 0 24px rgba(212,58,38,0.25) inset; }
+  body.danger .post{ animation:fadeIn .45s ease, flicker 2.4s infinite; }
+  @keyframes flicker{ 0%,92%,100%{ filter:none;} 93%{ filter:brightness(1.4) hue-rotate(-8deg);} 94%{ filter:brightness(0.7);} }
+
+  /* ---------- BUZZ FX ---------- */
+  #buzzFx{ position:fixed; inset:0; z-index:40; pointer-events:none; display:none; overflow:hidden; }
+  #buzzFx.show{ display:block; }
+  #buzzFx.show::before{ content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 60%, rgba(227,92,138,0.35), transparent 65%); animation:fxFlash 0.5s ease-out 3; }
+  #buzzFx.mega::before{ background:radial-gradient(ellipse at 50% 60%, rgba(227,92,52,0.45), rgba(227,92,138,0.2) 45%, transparent 70%); animation:fxFlash 0.45s ease-out 5; }
+  @keyframes fxFlash{ 0%{ opacity:0; } 30%{ opacity:1; } 100%{ opacity:0.25; } }
+  .fx-banner{ position:absolute; top:34%; left:50%; transform:translate(-50%,-50%); text-align:center; animation:fxPop 0.5s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes fxPop{ 0%{ transform:translate(-50%,-50%) scale(0.3); opacity:0; } 100%{ transform:translate(-50%,-50%) scale(1); opacity:1; } }
+  .fx-title{ font-family:'Zen Kaku Gothic New', sans-serif; font-weight:700; font-size:34px; color:#fff; letter-spacing:0.04em; text-shadow:0 0 18px var(--heart), 0 0 40px rgba(227,92,138,0.6); white-space:nowrap; animation:fxWiggle 0.35s ease-in-out infinite alternate; }
+  #buzzFx.mega .fx-title{ font-size:44px; text-shadow:0 0 18px var(--ember-bright), 0 0 50px rgba(227,92,52,0.8); }
+  @keyframes fxWiggle{ from{ transform:rotate(-3deg) scale(1); } to{ transform:rotate(3deg) scale(1.06); } }
+  .fx-stats{ margin-top:10px; display:flex; gap:18px; justify-content:center; font-size:18px; font-weight:700; }
+  .fx-like{ color:var(--heart); text-shadow:0 0 10px rgba(227,92,138,0.7); }
+  .fx-rt{ color:var(--spirit); text-shadow:0 0 10px rgba(159,216,176,0.7); }
+  .fx-p{ position:absolute; bottom:-40px; font-weight:700; white-space:nowrap; animation-name:fxRise; animation-timing-function:cubic-bezier(.25,.6,.4,1); animation-fill-mode:both; }
+  @keyframes fxRise{ 0%{ transform:translate(0,0) scale(0.6); opacity:0; } 12%{ opacity:1; transform:translate(0,-8vh) scale(1.1); } 100%{ transform:translate(var(--dx), -105vh) scale(0.9); opacity:0; } }
+  .fx-heart{ color:var(--heart); text-shadow:0 0 8px rgba(227,92,138,0.8); }
+  .fx-repost{ color:var(--spirit); text-shadow:0 0 8px rgba(159,216,176,0.7); }
+  .fx-bubble{ color:var(--text); background:rgba(21,22,15,0.9); border:1px solid var(--border); border-radius:14px; padding:4px 10px; font-weight:500; }
+  .fx-creepy{ color:var(--danger); border-color:rgba(212,58,38,0.6); }
+  #frame.fx-bounce{ animation:fxBounce 0.18s ease-in-out 8; }
+  @keyframes fxBounce{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-3px); } }
+
+  #glitchOverlay{ position:fixed; inset:0; z-index:50; background:#000; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px; text-align:center; padding:20px; }
+  #glitchOverlay.show{ display:flex; }
+  #glitchOverlay .g-text{ font-family:'Shippori Mincho', serif; color:var(--danger); font-size:17px; letter-spacing:0.15em; animation:glitchText 0.15s infinite; }
+  @keyframes glitchText{ 0%{ transform:translate(0,0); text-shadow:2px 0 var(--spirit), -2px 0 var(--ember-bright);} 50%{ transform:translate(-1px,1px); text-shadow:-2px 0 var(--spirit), 2px 0 var(--ember-bright);} 100%{ transform:translate(1px,-1px); text-shadow:1px 0 var(--spirit), -1px 0 var(--ember-bright);} }
+
+  /* ---------- ENDING ---------- */
+  #ending{ display:none; flex:1; min-height:100vh; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:50px 30px; gap:18px; }
+  #ending .e-tag{ font-size:11px; letter-spacing:0.2em; color:var(--text-dim); }
+  #ending .e-title{ font-family:'Shippori Mincho', serif; font-size:26px; line-height:1.5; }
+  #ending .e-body{ color:var(--text-dim); font-size:13.5px; line-height:2.1; max-width:320px; white-space:pre-wrap; }
+  .e-caught .e-title{ color:var(--danger); }
+  .e-viral .e-title{ color:var(--ember-bright); }
+  .e-quiet .e-title{ color:var(--spirit); }
+  .e-forgot .e-title{ color:var(--text-dim); }
+  .e-ally .e-title{ color:var(--heart); }
+  .e-jobutsu .e-title{ color:#c9c3a8; }
+  .e-tadaima .e-title{ color:#f0d9a8; }
+  #ending .e-new{ display:none; font-size:11px; font-weight:700; letter-spacing:0.2em; color:#111; background:var(--spirit); padding:3px 12px; border-radius:10px; animation:emberPulse 1.6s infinite ease-in-out; }
+  #ending .e-count{ font-size:11.5px; color:var(--text-dim); letter-spacing:0.08em; }
+  #ending{ overflow-y:auto; min-height:0; height:100%; }
+
+  .ghost-btn{ background:none; border:1px solid var(--border); color:var(--text-dim); font-size:12px; letter-spacing:0.08em; padding:10px 22px; border-radius:20px; cursor:pointer; transition:border-color .15s ease, color .15s ease; }
+  .ghost-btn:hover{ border-color:var(--spirit-dim); color:var(--text); }
+
+  /* ---------- GALLERY ---------- */
+  #gallery{ display:none; flex:1; min-height:0; flex-direction:column; }
+  .gallery-head{ flex-shrink:0; display:flex; align-items:center; gap:10px; padding:14px 14px; border-bottom:1px solid var(--border); }
+  .gallery-title{ font-size:17px; flex:1; letter-spacing:0.05em; }
+  .gallery-count{ font-size:12px; color:var(--spirit); letter-spacing:0.08em; }
+  .gallery-list{ flex:1; min-height:0; overflow-y:auto; padding:12px 14px 40px; display:flex; flex-direction:column; gap:9px; }
+  .gallery-item{ display:flex; gap:12px; align-items:center; background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:13px 14px; }
+  .gallery-item .g-no{ font-size:10.5px; color:var(--text-dim2); min-width:36px; letter-spacing:0.05em; }
+  .gallery-item .g-main{ flex:1; min-width:0; }
+  .gallery-item .g-tag{ font-size:10px; color:var(--text-dim); letter-spacing:0.1em; margin-bottom:3px; }
+  .gallery-item .g-title{ font-size:15px; }
+  .gallery-item .g-hint{ font-size:11.5px; color:var(--text-dim2); line-height:1.6; }
+  .gallery-item.locked{ border-style:dashed; opacity:0.75; }
+  .gallery-item.got{ border-left:3px solid var(--spirit-dim); }
+  .gallery-item.e-viral .g-title{ color:var(--ember-bright); }
+  .gallery-item.e-quiet .g-title{ color:var(--spirit); }
+  .gallery-item.e-forgotten .g-title{ color:var(--text-dim); }
+  .gallery-item.e-caught .g-title, .gallery-item.e-gamble .g-title, .gallery-item.e-snitched .g-title{ color:var(--danger); }
+  .gallery-item.e-ally .g-title{ color:var(--heart); }
+  .gallery-item.e-jobutsu .g-title{ color:#c9c3a8; }
+  .gallery-item.e-tadaima .g-title{ color:#f0d9a8; }
+  .hint-btn{ margin-top:2px; background:none; border:1px dashed var(--border); color:var(--text-dim); font-size:11px; padding:4px 12px; border-radius:12px; cursor:pointer; }
+  .hint-btn:hover{ border-color:var(--spirit-dim); color:var(--text); }
+  .gallery-complete{ text-align:center; font-size:12px; color:var(--spirit); line-height:2; margin-top:14px; font-family:'Shippori Mincho', serif; }
+</style>
+</head>
+<body>
+<div id="frame">
+
+  <!-- INTRO -->
+  <div id="intro">
+    <div class="logo mincho">Tuittou</div>
+    <div class="tagline">「死ぬほどバズりたい。」</div>
+    <p>ここは、亡くなった人だけが集う投稿サイト。<br>
+    あなたは、なぜか紛れ込んでしまった。<br><br>
+    <span class="em">気配</span>を悟られれば、本当に「そちら側」へ連れて行かれる。<br>
+    けれど――バズりたい気持ちは、抑えられない。</p>
+    <p style="font-size:11.5px;">生き延びながら、どこまでバズれるか。</p>
+    <button id="startBtn">ログインする</button>
+    <button id="introGalleryBtn" class="ghost-btn">エンディング図鑑 0 / 9</button>
+    <div class="credit">作者:宍村個人情報<br><a href="https://x.com/nikurobo" target="_blank" rel="noopener noreferrer">X @nikurobo</a><br><a href="https://xiximurakojin.github.io/" target="_blank" rel="noopener">ほかのゲームも見る（レンタルゲーム 個人情報）</a></div>
+  </div>
+
+  <!-- GALLERY -->
+  <div id="gallery">
+    <div class="gallery-head">
+      <button class="dm-back-btn" id="galleryBackBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="gallery-title mincho">エンディング図鑑</div>
+      <div class="gallery-count" id="galleryCount">0 / 9</div>
+    </div>
+    <div class="gallery-list" id="galleryList"></div>
+  </div>
+
+  <!-- AUTH -->
+  <div id="authScreen">
+    <div class="logo mincho">本人確認</div>
+    <div class="auth-sub">Tuittouのご利用には、簡単な登録が必要です</div>
+    <div id="authForm">
+      <div class="auth-field">
+        <label for="usernameInput">ユーザー名</label>
+        <input id="usernameInput" type="text" maxlength="12" placeholder="例:はな">
+      </div>
+      <div class="auth-field">
+        <label for="regretInput">生前の心残り</label>
+        <input id="regretInput" type="text" maxlength="40" placeholder="例:ちゃんと「ありがとう」と言えなかった">
+      </div>
+      <button type="button" id="authSubmitBtn" class="primary-btn" style="margin-top:6px;">登録する</button>
+    </div>
+    <p class="auth-carry" id="authCarry">前回の登録内容を引き継いでいます。必要なら書き換えてください。</p>
+    <p class="auth-note">入力内容は、あなたのアカウントの一部として記録されます。</p>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app">
+    <header>
+      <div class="toprow">
+        <div class="logo mincho">Tuittou</div>
+        <div class="day" id="dayLabel">供養歴 1日目</div>
+      </div>
+      <div class="gauges">
+        <div class="gauge-block">
+          <div class="gauge-label">バズ度 <b id="buzzNum">0</b></div>
+          <div class="gauge-sub">投稿がどれだけ話題になっているか</div>
+          <div class="heart-track" id="heartTrack"></div>
+        </div>
+        <div class="gauge-block" style="max-width:140px;">
+          <div class="gauge-label">気配</div>
+          <div class="gauge-sub">生きていることがバレる度合い</div>
+          <div class="incense-wrap">
+            <div class="incense-stick" id="incenseStick" style="width:80px;"><div class="smoke"></div></div>
+            <div class="incense-tip"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="panel active" id="homePanelWrap"><div id="feed"></div></div>
+    <div class="panel" id="postPanelWrap"><div id="postPanel"></div></div>
+    <div class="panel" id="notifPanelWrap"><div id="notifPanel"></div></div>
+    <div class="panel" id="dmPanelWrap"><div id="dmPanel"></div></div>
+  </div>
+
+  <button id="ultimateBtn">🔥<div class="u-label">一発バズ</div></button>
+
+  <div id="tabbar">
+    <button class="tab-btn active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9.5a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>
+      <div class="tlabel">ホーム</div>
+    </button>
+    <button class="tab-btn" data-tab="post">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <div class="tlabel">投稿</div>
+    </button>
+    <button class="tab-btn" data-tab="notif">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <div class="tab-badge-num" id="notifBadge">0</div>
+      <div class="tlabel">通知</div>
+    </button>
+    <button class="tab-btn" data-tab="dm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg>
+      <div class="tab-badge" id="dmBadge"></div>
+      <div class="tlabel">DM</div>
+    </button>
+  </div>
+
+  <!-- ULTIMATE CONFIRM SHEET -->
+  <div class="sheet-overlay" id="ultimateOverlay">
+    <div class="sheet">
+      <div class="sheet-title">一発バズ</div>
+      <div class="sheet-warn">後戻りできません。<br>成功すれば一気に殿堂入り、失敗すれば即座に見つかります。<br>本当に賭けますか?</div>
+      <div class="sheet-btn-row">
+        <button class="sheet-cancel-btn" id="ultimateCancelBtn">やめておく</button>
+        <button class="sheet-danger-btn" id="ultimateConfirmBtn">賭ける</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIF DETAIL SHEET -->
+  <div class="sheet-overlay" id="notifSheetOverlay">
+    <div class="sheet">
+      <div class="notif-sheet-from" id="notifSheetFrom"></div>
+      <div class="notif-sheet-text" id="notifSheetText"></div>
+      <div id="notifSheetActions" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ENDING -->
+  <div id="ending">
+    <div class="e-new" id="endNew">NEW!</div>
+    <div class="e-tag" id="endTag">END</div>
+    <div class="e-title mincho" id="endTitle"></div>
+    <div class="e-body" id="endBody"></div>
+    <div class="e-count" id="endCount"></div>
+    <button class="restartBtn" onclick="location.reload()">もう一度、潜入する</button>
+    <button class="ghost-btn" id="endGalleryBtn">エンディング図鑑を見る</button>
+    <a class="ghost-btn" href="https://xiximurakojin.github.io/" target="_blank" rel="noopener" style="text-decoration:none">ほかのゲームも見る</a>
+  </div>
+
+  <div id="buzzFx"></div>
+
+  <div id="glitchOverlay">
+    <div class="g-text" id="glitchText">生体反応、確認中……</div>
+  </div>
+
+</div>
+
+<script>
+/* ================= ICONS ================= */
+const ICONS = {
+  reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H7l-4 3 .8-4.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>',
+  repost: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v6"/><path d="m14 4 3 3-3 3"/><path d="M17 17H7v-6"/><path d="m10 20-3-3 3-3"/></svg>',
+  like: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.35-9.5-8.5C.7 8 2.2 4.5 5.8 4c2-.28 3.6.8 4.2 2.2C10.6 4.8 12.2 3.72 14.2 4c3.6.5 5.1 4 3.3 7.5C15 15.65 12 20 12 20Z"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+};
+
+/* ================= STATE ================= */
+let day = 1;
+const MAX_DAY = 7;
+const ULTIMATE_UNLOCK_DAY = MAX_DAY - 1;
+let buzz = 0;
+let suspicion = 0;
+let ended = false;
+let postIdSeq = 1;
+let notifIdSeq = 1;
+let currentTab = 'home';
+let username = '';
+let regret = '';
+const DEFAULT_USERNAME = '名もなき利用者';
+const DEFAULT_REGRET = '言葉にできなかった何か';
+
+const posts = [];
+const notifications = [];
+const dmThreads = {
+  keeper:  { key:'keeper',  name:'見守り・巡回係', messages:[], unread:false },
+  mystery: { key:'mystery', name:'不明なアカウント', messages:[], unread:false },
+};
+let dmView = 'list';
+let currentThreadKey = null;
+const dmMilestones = new Set();
+let mysteryBond = 0;
+let mysteryStage = 0;
+let pendingMystery = null;
+let allyRoute = false;
+const mysteryDayTriggers = [3,5,7];
+let ultimateUsed = false;
+
+let selectedTopic = null;
+let selectedTone = null;
+let lastCombo = null;
+let postCount = 0;
+let secretRoute = false;
+
+const feedEl = document.getElementById('feed');
+const postPanelEl = document.getElementById('postPanel');
+const notifPanelEl = document.getElementById('notifPanel');
+const dmPanelEl = document.getElementById('dmPanel');
+
+/* ================= CONTENT ================= */
+const npcSeed = [
+  {name:'シズ', handle:'@shizu_haru', tag:'享年81', body:'今日も特に変わりなし。窓の外、まだ雨が降ってる気がする。降ってないのに。', likes:12},
+  {name:'タクマ', handle:'@takuma_34', tag:'享年34', body:'もう半年経つのに、まだ自分の名前で検索しちゃう癖が抜けない。誰も更新してくれない。', likes:31},
+  {name:'コウジ', handle:'@koji_45', tag:'享年45', body:'おはようございます。今日も特に死んでます。', likes:44},
+  {name:'ミチル', handle:'@michiru29', tag:'享年29', body:'遺影、もうちょっと盛れてるやつにしてほしかった。', likes:58},
+  {name:'名無しの声', handle:'@unknown_voice', tag:'命日不明', body:'新しく来た人、まだ息の匂いがするね。', likes:4},
+];
+
+const npcReplies = [
+  {name:'ハルさん', handle:'@haru_58', tag:'享年58', body:'写真の影、まだこっち側の光の角度じゃないね。'},
+  {name:'ミチル', handle:'@michiru29', tag:'享年29', body:'笑い方のリズム、まだこっちの人のものじゃない気がする。'},
+  {name:'名無しの声', handle:'@unknown_voice', body:'ねえ、あなた本当にこっち側?'},
+  {name:'タクマ', handle:'@takuma_34', tag:'享年34', body:'……その返信、早くない?'},
+  {name:'シズ', handle:'@shizu_haru', tag:'享年81', body:'深呼吸の音、拾えたよ。'},
+];
+
+const npcAmbient = [
+  {name:'コウジ', handle:'@koji_45', tag:'享年45', body:'今日の供養膳、味がしない。それでいいんだと思う。', likes:8},
+  {name:'ハルさん', handle:'@haru_58', tag:'享年58', body:'誰かがまだ私の名前で写真フォルダを開いてる。開けたままにしといて。', likes:19},
+  {name:'ミチル', handle:'@michiru29', tag:'享年29', body:'ここでは時間が経っても老けない。それが一番、寂しい。', likes:15},
+  {name:'名無しの声', handle:'@unknown_voice', body:'新しい投稿、多くない? 何かあった?', likes:2},
+  {name:'コウジ', handle:'@koji_45', tag:'享年45', body:'三途の川、渋滞してて笑った。今日も2時間待ち。', likes:22},
+  {name:'名無しの声', handle:'@unknown_voice', body:'供養膳、メニュー選べるようになったらしい。定食屋みたいで草。', likes:9},
+  {name:'タクマ', handle:'@takuma_34', tag:'享年34', body:'生前のLINE、まだ既読つかないの一件だけ残ってる。消せない。', likes:37},
+  {name:'シズ', handle:'@shizu_haru', tag:'享年81', body:'孫がお墓でスマホいじってた。何見てるのか気になって仕方ない。', likes:26},
+  {name:'三途の渡し守', handle:'@sanzu_ferry', tag:'公式', body:'【運行情報】本日の渡し船は強風のため30分遅延しております。ご了承ください。', likes:103},
+  {name:'ミチル', handle:'@michiru29', tag:'享年29', body:'お盆の帰省ラッシュの話、今からしてる人いて気が早い', likes:12},
+  {name:'通りすがりの霊', handle:'@passing_rei', tag:'享年不詳', body:'夜中の2時に鏡に映るバイト、時給いいけど人間関係がしんどい', likes:71},
+  {name:'ハルさん', handle:'@haru_58', tag:'享年58', body:'線香の銘柄でその家の財力わかるの、ここ来てから知った。', likes:33},
+  {name:'コウジ', handle:'@koji_45', tag:'享年45', body:'生命保険の受取人、元妻のままだった。まあいいか。', likes:48},
+  {name:'名無しの声', handle:'@unknown_voice', body:'帰り方、知ってる人いる?', likes:1},
+  {name:'タクマ', handle:'@takuma_34', tag:'享年34', body:'登録のとき心残りの欄、みんな何て書いた? 俺は長すぎて途中で切れた。', likes:20},
+  {name:'シズ', handle:'@shizu_haru', tag:'享年81', body:'夢枕に立つ練習してたら、相手の方が先に起きちゃった。', likes:29},
+  {name:'Tuittou公式', handle:'@tuittou_info', tag:'公式', body:'【お知らせ】「#初七日チャレンジ」開催中!あなたの成仏エピソードを募集しています。', likes:88},
+  {name:'ミチル', handle:'@michiru29', tag:'享年29', body:'元カレがまだ私の誕生日に「おめでとう」って送ってくる。返せないのに。', likes:64},
+  {name:'通りすがりの霊', handle:'@passing_rei', tag:'享年不詳', body:'心霊写真に写り込むの、角度が大事。右斜め後ろが一番盛れる。', likes:52},
+  {name:'ハルさん', handle:'@haru_58', tag:'享年58', body:'ここ、Wi-Fiは強いのに、向こうの声だけ届かない。', likes:41},
+  {name:'名無しの声', handle:'@unknown_voice', body:'最近、足がある人が増えた気がする。', likes:3},
+  {name:'コウジ', handle:'@koji_45', tag:'享年45', body:'四十九日過ぎたら有料プランらしい。死んでもサブスクか。', likes:57},
+  {name:'タクマ', handle:'@takuma_34', tag:'享年34', body:'お経のBGM、たまにはロック調にしてほしい', likes:18},
+  {name:'シズ', handle:'@shizu_haru', tag:'享年81', body:'仏壇のおはぎ、今年はこしあんだった。わかってないねえ。', likes:35},
+];
+const KEYWORD_POSTS = [
+  {name:'名無しの声', handle:'@unknown_voice', tag:'命日不明', body:'昔、ここから"帰れた"人がいたって噂。\n登録のとき、心残りの欄にたった四文字『ただいま』とだけ書いたんだって。\n……まあ、噂だけど。', likes:0},
+  {name:'シズ', handle:'@shizu_haru', tag:'享年81', body:'玄関で「ただいま」って言える場所がある人は、こんなところに来ちゃだめよ。', likes:6},
+];
+const SECRET_KEYWORDS = ['ただいま','タダイマ','只今'];
+function isSecretKeyword(text){
+  const t = (text||'').replace(/[\s「」『』"'。、.,!！?？・…ー〜~]/g,'');
+  return SECRET_KEYWORDS.includes(t);
+}
+let ambientDeck = [];
+const keywordDay = 3 + Math.floor(Math.random()*3);
+function drawAmbient(){
+  if(ambientDeck.length === 0) ambientDeck = npcAmbient.slice().sort(()=>Math.random()-0.5);
+  return ambientDeck.pop();
+}
+function spawnTimeline(){
+  const n = rand(2,4);
+  const insertAt = (day === keywordDay || day === 6) ? rand(0, n-1) : -1;
+  for(let i=0;i<n;i++){
+    if(i === insertAt){
+      const kp = day === keywordDay ? KEYWORD_POSTS[0] : KEYWORD_POSTS[1];
+      makePost(kp);
+    } else {
+      const a = drawAmbient();
+      makePost({...a, likes: a.likes + rand(0,15)});
+    }
+  }
+}
+
+const notifNames = ['シズ','タクマ','ハルさん','ミチル','コウジ','名無しの声'];
+const notifTexts = ['いいねしました', 'あなたの投稿をシェアしました', 'リプライしました:「わかる、それ。」', 'ブックマークしました', 'リプライしました:「灯、届いたよ。」', 'リプライしました:「気持ち、伝わってきた。」'];
+
+/* ---- post tab: topic x tone ---- */
+const topics = [
+  {id:'daily',   label:'日常',           desc:'当たり障りない近況', buzzBase:[4,9],   riskBase:[1,3]},
+  {id:'memory',  label:'昔の思い出',     desc:'ノスタルジックな話', buzzBase:[9,15],  riskBase:[6,10]},
+  {id:'atekoke', label:'誰かへの当てつけ', desc:'パッシブアグレッシブに', buzzBase:[11,19], riskBase:[8,14]},
+  {id:'trend',   label:'バズネタに便乗', desc:'話題のタグに乗っかる', buzzBase:[13,22], riskBase:[10,17]},
+  {id:'grumble', label:'グチ・弱音',     desc:'感情の吐露',         buzzBase:[8,14],  riskBase:[6,10]},
+];
+const tones = [
+  {id:'flat',   label:'素っ気なく',             buzzMod:-2, riskMod:-3},
+  {id:'bright', label:'明るく振る舞う',         buzzMod:4,  riskMod:3},
+  {id:'wet',    label:'湿っぽくセンチメンタルに', buzzMod:3,  riskMod:4},
+  {id:'agro',   label:'煽り気味に',             buzzMod:6,  riskMod:5},
+];
+const postTemplates = {
+  daily:  {flat:'特に何もなし。以上。', bright:'今日もつつがなく!彼岸ライフ、意外と快適です☀️', wet:'今日という日が、もう何度目かも数えられなくなってきました。', agro:'普通に生きて(死んで)るだけで絡んでくる人、なんなの。'},
+  memory: {flat:'昔のこと、特に語ることもないです。', bright:'あの頃はほんと楽しかったな〜!今でも時々思い出して笑っちゃう。', wet:'あの日に戻れるなら、って何度も思う。戻れないってわかってるのに。', agro:'昔の話、今更掘り返してくる人、正直しんどいんですけど。'},
+  atekoke:{flat:'{regret}。まあ、もういいけど。', bright:'{regret}――なんて、今更言っても仕方ないですよね!', wet:'本当は、{regret}。それだけがずっと引っかかってる。', agro:'{regret}って、あの人に伝わってるといいけど。伝わってなくても別にいいけどね。'},
+  trend:  {flat:'話題のタグ、一応乗っかっておきます。#Tuittouチャレンジ', bright:'みんなやってるやつ、私もやってみた!めっちゃ楽しい〜🔥 #Tuittouチャレンジ', wet:'流行りに乗っかってみたけど、ちょっと虚しくなってきた。', agro:'このタグ乗っかってないやつ、逆に何なの?早く反応して。'},
+  grumble:{flat:'しんどい。それだけ。', bright:'ちょっと疲れたけど、まあ大丈夫!私、意外と強いので。', wet:'本当は誰かに気づいてほしい。ずっとそう思ってる。', agro:'しんどいって言ったら「そんなの誰でも」とか言ってくる人、黙ってて。'},
+};
+
+const dmScript = [
+  {handle:'@higan_check', threshold:10, body:'Tuittouご利用ガイドを更新しました。地縛霊向けプランが新設されています。'},
+  {handle:'@higan_check', threshold:25, body:'はじめまして。最近、投稿のペースが早いですね。念のためのご連絡です。'},
+  {handle:'@higan_check', threshold:50, body:'いくつか、生体反応に近い波形を検知しています。心当たりは……ないですよね?', danger:true},
+  {handle:'@higan_check', threshold:75, body:'大丈夫、責めているわけじゃありません。ただ、こちら側の作法には慣れておいた方がいい。', danger:true},
+  {handle:'@higan_check', threshold:92, body:'そろそろ、お迎えの準備をしておきますね。', danger:true},
+];
+
+/* ---- buzz FX ---- */
+const BUZZ_FX_THRESHOLD = 15;
+const MEGA_FX_THRESHOLD = 24;
+let fxPlaying = false;
+const cheerByTone = {
+  flat: [
+    {name:'タクマ', handle:'@takuma_34', body:'この温度感すき'},
+    {name:'シズ', handle:'@shizu_haru', body:'淡々としてて逆に沁みる'},
+    {name:'コウジ', handle:'@koji_45', body:'わかる。それだけでいい'},
+    {name:'通りすがりの霊', handle:'@passing_rei', body:'この素っ気なさ、生前からですか?'},
+    {name:'ハルさん', handle:'@haru_58', body:'行間で泣かせにくるタイプ'},
+  ],
+  bright: [
+    {name:'ミチル', handle:'@michiru29', body:'元気もらった!!死んでるけど'},
+    {name:'コウジ', handle:'@koji_45', body:'ポジティブな霊、初めて見た'},
+    {name:'シズ', handle:'@shizu_haru', body:'こっちまで成仏しそう☀️'},
+    {name:'三途の渡し守', handle:'@sanzu_ferry', body:'船の上で読んで笑ってます'},
+    {name:'通りすがりの霊', handle:'@passing_rei', body:'明るくて好き〜!フォローした!'},
+  ],
+  wet: [
+    {name:'ミチル', handle:'@michiru29', body:'泣いた'},
+    {name:'ハルさん', handle:'@haru_58', body:'わかる…わかりすぎる…'},
+    {name:'タクマ', handle:'@takuma_34', body:'涙腺もう無いのに泣いた'},
+    {name:'シズ', handle:'@shizu_haru', body:'夜中に読むんじゃなかった'},
+    {name:'コウジ', handle:'@koji_45', body:'保存しました。墓前に供えます'},
+  ],
+  agro: [
+    {name:'コウジ', handle:'@koji_45', body:'よく言った!!'},
+    {name:'ミチル', handle:'@michiru29', body:'スカッとした'},
+    {name:'タクマ', handle:'@takuma_34', body:'これは燃える🔥'},
+    {name:'通りすがりの霊', handle:'@passing_rei', body:'その通りすぎて草'},
+    {name:'名無しの声', handle:'@unknown_voice', body:'強い…死んでも強い…'},
+  ],
+};
+const kusoReplies = [
+  {name:'リプ乞食の霊', handle:'@ripu_kojiki', body:'で?'},
+  {name:'論破の亡霊', handle:'@ronpa_bourei', body:'それってあなたの感想ですよね'},
+  {name:'古参の地縛霊', handle:'@kosan_jibaku', body:'生前の方が面白かった'},
+  {name:'インプレ供養', handle:'@impre_kuyou', body:'インプレ稼ぎ乙'},
+  {name:'古参の地縛霊', handle:'@kosan_jibaku', body:'私の方がもっと死んでます'},
+  {name:'リプ乞食の霊', handle:'@ripu_kojiki', body:'長文すぎて読めませんでした'},
+  {name:'論破の亡霊', handle:'@ronpa_bourei', body:'三途の川で泳いでから言え'},
+  {name:'インプレ供養', handle:'@impre_kuyou', body:'急に湧いてきて草'},
+];
+const fxBubblesByTone = {
+  flat:   ['すき','沁みる','わかる','RTした','この温度感','保存した'],
+  bright: ['元気出た!!','優勝','かわいい','フォローした','明るい霊','成仏しそう'],
+  wet:    ['泣いた','😭😭😭','わかる…','供えた','涙腺死んだ','しんどい'],
+  agro:   ['よく言った','スカッと','燃えてて草','強い','🔥🔥🔥','正論'],
+  any:    ['わかる!!','天才','神投稿','RTした','フォローした','保存した','供えた','優勝','バズってて草'],
+};
+const fxKuso = ['で?','インプレ乞食','生前の方が','は?','文字多い'];
+
+function playBuzzFx(tier, likes, reposts, toneId){
+  const bubbles = fxBubblesByTone[toneId] || fxBubblesByTone.any;
+  fxPlaying = true;
+  const mega = tier === 'mega';
+  const dur = mega ? 3200 : 2500;
+  const fx = document.getElementById('buzzFx');
+  fx.innerHTML = '';
+  fx.className = 'show ' + tier;
+
+  const banner = document.createElement('div');
+  banner.className = 'fx-banner';
+  banner.innerHTML = `<div class="fx-title">${mega ? '大バズ!!!' : 'バズってる!!'}</div>
+    <div class="fx-stats"><span class="fx-like">♡ <b id="fxLikeNum">0</b></span><span class="fx-rt">🔁 <b id="fxRtNum">0</b></span></div>`;
+  fx.appendChild(banner);
+
+  const count = mega ? 60 : 30;
+  const creepyIndex = (mega && Math.random() < 0.6) ? rand(count-12, count-1) : -1;
+  for(let i=0;i<count;i++){
+    const p = document.createElement('div');
+    const kind = Math.random();
+    if(i === creepyIndex){
+      p.className = 'fx-p fx-bubble fx-creepy';
+      p.textContent = '……ねえ、息してるよね?';
+    } else if(kind < 0.4){
+      p.className = 'fx-p fx-heart';
+      p.textContent = '♡ +' + rand(1, mega ? 99 : 30);
+    } else if(kind < 0.7){
+      p.className = 'fx-p fx-repost';
+      p.textContent = '🔁 +' + rand(1, mega ? 40 : 15);
+    } else {
+      p.className = 'fx-p fx-bubble';
+      p.textContent = '💬 ' + (Math.random() < 0.12 ? fxKuso[rand(0, fxKuso.length-1)] : bubbles[rand(0, bubbles.length-1)]);
+    }
+    p.style.left = rand(2, 82) + '%';
+    p.style.setProperty('--dx', rand(-40, 40) + 'px');
+    p.style.animationDuration = (rand(14, 24)/10) + 's';
+    p.style.animationDelay = (rand(0, mega ? 14 : 10)/10) + 's';
+    p.style.fontSize = rand(12, mega ? 20 : 16) + 'px';
+    fx.appendChild(p);
+  }
+
+  const likeEl = document.getElementById('fxLikeNum');
+  const rtEl = document.getElementById('fxRtNum');
+  const start = performance.now();
+  const countDur = dur - 700;
+  const tick = (now)=>{
+    const t = Math.min(1, (now - start) / countDur);
+    const e = 1 - Math.pow(1 - t, 3);
+    likeEl.textContent = Math.round(likes * e).toLocaleString();
+    rtEl.textContent = Math.round(reposts * e).toLocaleString();
+    if(t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+
+  document.getElementById('frame').classList.add('fx-bounce');
+  try{ if(navigator.vibrate) navigator.vibrate(mega ? [40,40,40,40,80] : [30,30,60]); }catch(e){}
+
+  setTimeout(()=>{
+    fx.className = '';
+    fx.innerHTML = '';
+    document.getElementById('frame').classList.remove('fx-bounce');
+    fxPlaying = false;
+  }, dur);
+  return dur;
+}
+
+/* ================= HELPERS ================= */
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+function avatarColor(seed){
+  const colors = ['#8a6b52','#5b6b52','#6b5266','#52606b','#6b5252'];
+  let h=0; for(const c of seed) h+=c.charCodeAt(0);
+  return colors[h % colors.length];
+}
+function levelMarkup(label, range, color){
+  if(range[1] <= 0){
+    return `<div class="a-level-item down"><span class="lvl-label">${label}</span><span class="lvl-down">↓ 減少 (${range[0]}〜${range[1]})</span></div>`;
+  }
+  const avg = (Math.max(0,range[0]) + range[1]) / 2;
+  const thresholds = label === 'バズ' ? [8,13,18,23] : [4,7,10,13];
+  let dots = 1;
+  for(let i=0;i<thresholds.length;i++){ if(avg >= thresholds[i]) dots = i+2; }
+  let dotsHtml = '';
+  for(let i=0;i<5;i++){ dotsHtml += `<span class="lvl-dot" style="background:${i<dots ? color : 'var(--border)'}"></span>`; }
+  return `<div class="a-level-item"><span class="lvl-label">${label}</span><span class="lvl-dots">${dotsHtml}</span><span class="lvl-range">+${Math.max(0,range[0])}〜${range[1]}</span></div>`;
+}
+function calcRanges(topic, tone){
+  const buzzR = [Math.max(0, topic.buzzBase[0]+tone.buzzMod), Math.max(1, topic.buzzBase[1]+tone.buzzMod)];
+  const riskR = [topic.riskBase[0]+tone.riskMod, topic.riskBase[1]+tone.riskMod];
+  return {buzzR, riskR};
+}
+function renderTemplate(topicId, toneId){
+  return postTemplates[topicId][toneId].replace('{regret}', regret);
+}
+function flashGlitch(text, duration){
+  const overlay = document.getElementById('glitchOverlay');
+  document.getElementById('glitchText').textContent = text;
+  overlay.classList.add('show');
+  setTimeout(()=>overlay.classList.remove('show'), duration || 900);
+}
+
+/* ================= FEED ================= */
+function makePost({name, handle, tag, body, likes, mine, system}){
+  posts.unshift({
+    id: postIdSeq++,
+    name, handle, tag, body,
+    likes: likes ?? 0,
+    reposts: rand(0,6),
+    liked: false,
+    day,
+    mine: !!mine,
+    system: !!system,
+    replies: [],
+    expanded: false,
+  });
+}
+function addReplyTo(post, rep){ post.replies.push(rep); }
+
+function renderFeed(){
+  feedEl.innerHTML = '';
+  posts.forEach(p=>{
+    const div = document.createElement('div');
+    div.className = 'post' + (p.mine ? ' mine' : '') + (p.system ? ' system' : '');
+    div.innerHTML = `
+      <div class="post-head">
+        <div class="avatar" style="background:${avatarColor(p.name)}">${p.name.charAt(0)}</div>
+        <div class="post-main">
+          <div class="post-nameline">
+            <span class="post-name">${p.name}</span>
+            <span class="post-handle">${p.handle||''}</span>
+            <span class="post-time">・${p.day}日目</span>
+            ${p.tag ? `<span class="post-tag">${p.tag}</span>` : ''}
+          </div>
+          <div class="post-body">${p.body}</div>
+          <div class="post-foot">
+            <button class="icon-btn reply ${p.expanded?'active':''}" data-act="reply" data-id="${p.id}">${ICONS.reply}<span>${p.replies.length}</span></button>
+            <button class="icon-btn" data-act="none">${ICONS.repost}<span>${p.reposts}</span></button>
+            <button class="icon-btn like ${p.liked?'active':''}" data-act="like" data-id="${p.id}">${ICONS.like}<span>${p.likes}</span></button>
+          </div>
+          ${p.expanded && p.replies.length ? `
+          <div class="reply-thread">
+            ${p.replies.map(r=>`
+              <div class="reply-item">
+                <div class="avatar" style="background:${avatarColor(r.name)}">${r.name.charAt(0)}</div>
+                <div class="reply-body"><span class="reply-name">${r.name}</span><span class="reply-handle">${r.handle||''}</span><br>${r.body}</div>
+              </div>
+            `).join('')}
+          </div>` : ''}
+        </div>
+      </div>
+    `;
+    feedEl.appendChild(div);
+  });
+
+  feedEl.querySelectorAll('[data-act="like"]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const post = posts.find(p=>p.id == btn.dataset.id);
+      post.liked = !post.liked;
+      post.likes += post.liked ? 1 : -1;
+      renderFeed();
+    };
+  });
+  feedEl.querySelectorAll('[data-act="reply"]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const post = posts.find(p=>p.id == btn.dataset.id);
+      post.expanded = !post.expanded;
+      renderFeed();
+    };
+  });
+}
+
+function renderGauges(){
+  document.getElementById('dayLabel').textContent = `供養歴 ${day}日目`;
+  document.getElementById('buzzNum').textContent = buzz;
+  const heartTrack = document.getElementById('heartTrack');
+  heartTrack.innerHTML = '';
+  const lit = Math.round(buzz/10);
+  for(let i=0;i<10;i++){
+    const dot = document.createElement('div');
+    dot.className = 'heart-dot' + (i<lit ? ' lit' : '');
+    heartTrack.appendChild(dot);
+  }
+  const stick = document.getElementById('incenseStick');
+  const remainPct = clamp(100 - suspicion, 4, 100);
+  stick.style.width = (remainPct*0.8) + 'px';
+  document.body.classList.toggle('danger', suspicion >= 65);
+}
+
+/* ================= POST TAB ================= */
+let typingTimer = null;
+function typeText(el, text){
+  if(typingTimer) clearInterval(typingTimer);
+  let i = 0;
+  el.innerHTML = '<span class="caret"></span>';
+  const chars = Array.from(text);
+  typingTimer = setInterval(()=>{
+    i += 2;
+    const shown = chars.slice(0, i).join('');
+    el.textContent = shown;
+    el.insertAdjacentHTML('beforeend', '<span class="caret"></span>');
+    if(i >= chars.length){ clearInterval(typingTimer); typingTimer = null; }
+  }, 28);
+}
+
+function isUsedCombo(topicId, toneId){
+  return !!lastCombo && lastCombo.topic === topicId && lastCombo.tone === toneId;
+}
+
+function renderPostTab(){
+  if(typingTimer){ clearInterval(typingTimer); typingTimer = null; }
+  postPanelEl.innerHTML = '';
+  if(ended){
+    postPanelEl.innerHTML = '<div class="post-locked">物語は、もう終わっています。</div>';
+    return;
+  }
+  if(pendingMystery){
+    postPanelEl.innerHTML = '<div class="post-locked">DMに返信してから<br>投稿できます。</div>';
+    return;
+  }
+
+  if(!selectedTopic) selectedTopic = topics[0];
+  if(!selectedTone) selectedTone = tones[0];
+  if(isUsedCombo(selectedTopic.id, selectedTone.id)){
+    selectedTone = tones.find(tn=>!isUsedCombo(selectedTopic.id, tn.id));
+  }
+
+  postPanelEl.innerHTML = `
+    <div class="compose-bar">
+      <button class="compose-cancel" id="composeCancel">キャンセル</button>
+      <span class="compose-day">${day}日目の投稿</span>
+      <button class="compose-post" id="confirmPostBtn">ポストする</button>
+    </div>
+    <div class="compose-body">
+      <div class="avatar" style="background:${avatarColor(username)}">${username.charAt(0)}</div>
+      <div class="compose-main">
+        <div class="compose-name"><b>${username}</b>@you</div>
+        <div class="compose-text" id="previewText"></div>
+      </div>
+    </div>
+    <div class="compose-meters" id="previewLevels"></div>
+    <div class="chip-section">
+      <div class="chip-label">話題</div>
+      <div class="chip-row" id="topicChips"></div>
+    </div>
+    <div class="chip-section">
+      <div class="chip-label">トーン</div>
+      <div class="chip-row" id="toneChips"></div>
+    </div>
+    <div class="chip-note" id="chipNote"></div>
+    <button class="compose-lurk" id="lurkCard">今日は投稿しない(気配を落ち着かせる)</button>
+  `;
+
+  const topicRow = document.getElementById('topicChips');
+  const toneRow = document.getElementById('toneChips');
+
+  const refresh = (retype)=>{
+    topicRow.innerHTML = '';
+    topics.forEach(t=>{
+      const b = document.createElement('button');
+      b.className = 'chip' + (t.id === selectedTopic.id ? ' active' : '');
+      b.textContent = t.label;
+      b.onclick = ()=>{
+        if(t.id === selectedTopic.id) return;
+        selectedTopic = t;
+        if(isUsedCombo(selectedTopic.id, selectedTone.id)){
+          selectedTone = tones.find(tn=>!isUsedCombo(selectedTopic.id, tn.id));
+        }
+        refresh(true);
+      };
+      topicRow.appendChild(b);
+    });
+
+    toneRow.innerHTML = '';
+    tones.forEach(tn=>{
+      const used = isUsedCombo(selectedTopic.id, tn.id);
+      const b = document.createElement('button');
+      b.className = 'chip' + (tn.id === selectedTone.id ? ' active' : '');
+      b.disabled = used;
+      b.innerHTML = tn.label + (used ? '<span class="used-tag">昨日使用</span>' : '');
+      b.onclick = ()=>{
+        if(used || tn.id === selectedTone.id) return;
+        selectedTone = tn;
+        refresh(true);
+      };
+      toneRow.appendChild(b);
+    });
+
+    document.getElementById('chipNote').textContent =
+      (lastCombo && lastCombo.topic === selectedTopic.id) ? '同じ話題なら、昨日と違うトーンで。' : '';
+
+    const {buzzR, riskR} = calcRanges(selectedTopic, selectedTone);
+    document.getElementById('previewLevels').innerHTML =
+      levelMarkup('バズ', buzzR, 'var(--heart)') + levelMarkup('気配', riskR, 'var(--ember-bright)');
+
+    const textEl = document.getElementById('previewText');
+    const text = renderTemplate(selectedTopic.id, selectedTone.id);
+    if(retype) typeText(textEl, text);
+    else { textEl.textContent = text; textEl.insertAdjacentHTML('beforeend', '<span class="caret"></span>'); }
+  };
+  refresh(true);
+
+  document.getElementById('confirmPostBtn').onclick = ()=>{
+    if(isUsedCombo(selectedTopic.id, selectedTone.id)) return;
+    if(typingTimer){ clearInterval(typingTimer); typingTimer = null; }
+    confirmPost();
+  };
+  document.getElementById('composeCancel').onclick = ()=>switchTab('home');
+  document.getElementById('lurkCard').onclick = ()=>doLurk();
+}
+
+function confirmPost(){
+  if(ended || pendingMystery || fxPlaying) return;
+  if(lastCombo && lastCombo.topic === selectedTopic.id && lastCombo.tone === selectedTone.id) return;
+  const {buzzR, riskR} = calcRanges(selectedTopic, selectedTone);
+  const buzzGain = rand(buzzR[0], buzzR[1]);
+  const riskGain = rand(riskR[0], riskR[1]);
+  buzz = clamp(buzz + buzzGain, 0, 100);
+  suspicion = clamp(suspicion + riskGain, 0, 100);
+
+  lastCombo = {topic:selectedTopic.id, tone:selectedTone.id};
+  postCount++;
+
+  const text = renderTemplate(selectedTopic.id, selectedTone.id);
+  makePost({name:username, handle:'@you', tag:'享年不明', body:text, likes:buzzGain*2, mine:true});
+  const myPost = posts[0];
+
+  const tier = (buzzGain >= MEGA_FX_THRESHOLD || buzz >= 100) ? 'mega' : (buzzGain >= BUZZ_FX_THRESHOLD ? 'buzz' : null);
+  if(tier){
+    myPost.likes = buzzGain * rand(tier==='mega' ? 14 : 8, tier==='mega' ? 22 : 13);
+    myPost.reposts = rand(tier==='mega' ? 60 : 20, tier==='mega' ? 140 : 60);
+    const replyCount = tier==='mega' ? 6 : 3;
+    const pool = (cheerByTone[selectedTone.id] || cheerByTone.bright).slice().sort(()=>Math.random()-0.5);
+    const kuso = kusoReplies.slice().sort(()=>Math.random()-0.5);
+    let ki = 0;
+    for(let i=0;i<replyCount;i++){
+      if(Math.random() < 0.2 && ki < kuso.length) addReplyTo(myPost, kuso[ki++]);
+      else addReplyTo(myPost, pool[i % pool.length]);
+    }
+    myPost.expanded = true;
+    spawnNotifications(buzzGain * (tier==='mega' ? 3 : 2));
+  } else {
+    spawnNotifications(buzzGain);
+  }
+  spawnTimeline();
+  if(riskGain >= 10 && Math.random() < 0.6 && myPost){
+    const rep = npcReplies[rand(0, npcReplies.length-1)];
+    addReplyTo(myPost, rep);
+    myPost.expanded = true;
+  }
+
+  day++;
+
+  renderFeed();
+  renderGauges();
+  checkDMTriggers();
+  checkMysteryTrigger();
+  updateUltimateState();
+
+  if(currentTab === 'post') switchTab('home');
+
+  if(tier){
+    const dur = playBuzzFx(tier, myPost.likes, myPost.reposts, selectedTone.id);
+    setTimeout(checkEnd, dur);
+    return;
+  }
+  if(day >= 3 && Math.random() < (suspicion/220)){
+    setTimeout(()=>flashGlitch('生存確認中……', 850), 300);
+  }
+  checkEnd();
+}
+
+function doLurk(){
+  if(ended || pendingMystery || fxPlaying) return;
+  lastCombo = null;
+  const riskGain = rand(-9,-4);
+  suspicion = clamp(suspicion + riskGain, 0, 100);
+  makePost({name:'見守り・巡回係', handle:'@higan_check', body:'……静かですね。それも、ひとつの供養です。'});
+  spawnTimeline();
+
+  day++;
+
+  renderFeed();
+  renderGauges();
+  checkDMTriggers();
+  checkMysteryTrigger();
+  updateUltimateState();
+
+  if(day >= 3 && Math.random() < (suspicion/220)){
+    setTimeout(()=>flashGlitch('生存確認中……', 850), 300);
+  }
+
+  if(currentTab === 'post') switchTab('home');
+  checkEnd();
+}
+
+/* ================= NOTIFICATIONS ================= */
+function spawnNotifications(buzzGain){
+  if(buzzGain <= 0) return;
+  const count = clamp(Math.round(buzzGain/2), 1, 40);
+  const anomalyChance = clamp(0.15 + suspicion/300 + day*0.015, 0.12, 0.55);
+  let anomalyInserted = false;
+
+  for(let i=0;i<count;i++){
+    let entry;
+    if(!anomalyInserted && Math.random() < anomalyChance){
+      const line = npcReplies[rand(0, npcReplies.length-1)];
+      entry = { id:notifIdSeq++, name:line.name, text:`リプライしました:「${line.body}」`, anomaly:true, read:false, resolved:null };
+      anomalyInserted = true;
+    } else {
+      const name = notifNames[rand(0, notifNames.length-1)];
+      const text = notifTexts[rand(0, notifTexts.length-1)];
+      entry = { id:notifIdSeq++, name, text, anomaly:false, read:false, resolved:null };
+    }
+    notifications.unshift(entry);
+  }
+  updateNotifBadge();
+  if(currentTab === 'notif') renderNotif();
+}
+
+function updateNotifBadge(){
+  const unread = notifications.filter(n=>!n.read).length;
+  const badge = document.getElementById('notifBadge');
+  badge.textContent = unread;
+  badge.classList.toggle('show', unread > 0);
+}
+
+function renderNotif(){
+  notifPanelEl.innerHTML = '';
+  if(notifications.length === 0){
+    notifPanelEl.innerHTML = '<div class="notif-empty">まだ通知はありません。<br>投稿すると反応が返ってきます。</div>';
+    return;
+  }
+  notifications.forEach(n=>{
+    const row = document.createElement('div');
+    row.className = 'notif-row' + (n.read ? '' : ' unread');
+    const resolvedTag = n.resolved === 'block' ? '<span class="notif-resolved-tag">[ブロック済み]</span>'
+      : n.resolved === 'report' ? '<span class="notif-resolved-tag">[通報済み]</span>' : '';
+    row.innerHTML = `
+      <div class="avatar" style="background:${avatarColor(n.name)}">${n.name.charAt(0)}</div>
+      <div class="notif-body"><span class="notif-name">${n.name}</span> <span class="notif-text">${n.text}</span>${resolvedTag}</div>
+    `;
+    row.onclick = ()=>openNotif(n);
+    notifPanelEl.appendChild(row);
+  });
+}
+
+function openNotif(n){
+  n.read = true;
+  updateNotifBadge();
+  renderNotif();
+
+  document.getElementById('notifSheetFrom').textContent = n.name;
+  document.getElementById('notifSheetText').textContent = n.text.replace(/^リプライしました:/, '').replace(/[「」]/g, '');
+  const actionsEl = document.getElementById('notifSheetActions');
+  actionsEl.innerHTML = '';
+
+  if(n.anomaly && !n.resolved){
+    const mk = (label, action)=>{
+      const b = document.createElement('button');
+      b.className = 'dm-choice-btn';
+      b.textContent = label;
+      b.onclick = ()=>resolveNotifAction(n, action);
+      return b;
+    };
+    actionsEl.appendChild(mk('ブロックする', 'block'));
+    actionsEl.appendChild(mk('通報する', 'report'));
+    actionsEl.appendChild(mk('閉じる', 'dismiss'));
+  } else {
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'dm-choice-btn';
+    closeBtn.textContent = '閉じる';
+    closeBtn.onclick = closeNotifSheet;
+    actionsEl.appendChild(closeBtn);
+  }
+  document.getElementById('notifSheetOverlay').classList.add('show');
+}
+
+function closeNotifSheet(){
+  document.getElementById('notifSheetOverlay').classList.remove('show');
+}
+
+function resolveNotifAction(n, action){
+  n.resolved = action;
+  if(action === 'block'){
+    suspicion = clamp(suspicion + 4, 0, 100);
+  } else if(action === 'report'){
+    suspicion = clamp(suspicion + 2, 0, 100);
+    dmThreads.keeper.messages.push({handle:'@higan_check', body:'ご報告ありがとうございます。念のため、こちらでも確認しておきますね。'});
+    notifyNewMessage('keeper');
+  }
+  renderGauges();
+  closeNotifSheet();
+  renderNotif();
+  checkEnd();
+}
+
+/* ================= DM ================= */
+function updateDmBadge(){
+  const anyUnread = Object.values(dmThreads).some(t=>t.unread);
+  document.getElementById('dmBadge').classList.toggle('show', anyUnread);
+}
+
+function notifyNewMessage(threadKey){
+  const t = dmThreads[threadKey];
+  if(!(currentTab === 'dm' && dmView === 'thread' && currentThreadKey === threadKey)){
+    t.unread = true;
+  }
+  updateDmBadge();
+  if(currentTab === 'dm') renderDM();
+}
+
+function checkDMTriggers(){
+  dmScript.forEach(msg=>{
+    if(suspicion >= msg.threshold && !dmMilestones.has(msg.threshold)){
+      dmMilestones.add(msg.threshold);
+      dmThreads.keeper.messages.push(msg);
+      notifyNewMessage('keeper');
+    }
+  });
+}
+
+function getMysteryStage(stage){
+  if(stage === 0){
+    return { message:'……あなた、まだ温かいでしょう。',
+      choices:[
+        {label:'無視する', susp:-3, bond:0, reply:null},
+        {label:'返信する「誰ですか?」', susp:5, bond:10, reply:'誰ですか?'},
+      ]};
+  }
+  if(stage === 1){
+    if(mysteryBond >= 10){
+      return { message:`……${regret}、って気にしてる? 私にも似たようなことがあってね。`,
+        choices:[
+          {label:'正直に打ち明ける', susp:8, bond:20, reply:'……実は、まだ息をしてます。'},
+          {label:'とぼける', susp:2, bond:-5, reply:'何のことか、わかりません。'},
+        ]};
+    }
+    return { message:'無視しないで。ちゃんと視てるから。',
+      choices:[
+        {label:'強く拒否する', susp:-5, bond:-10, reply:'やめてください。'},
+        {label:'怖くて返信してしまう', susp:10, bond:5, reply:'……何が目的ですか。'},
+      ]};
+  }
+  if(mysteryBond >= 25){
+    return { message:'やっぱり、あなたも生きてる。……一緒に、逃げよう。',
+      choices:[
+        {label:'頷く(信じてみる)', susp:0, bond:10, ally:true, reply:'……うん。'},
+        {label:'信じられない、拒否する', susp:15, bond:-10, ally:false, reply:'信じられません。'},
+      ]};
+  }
+  return { message:'……もう、いいです。今度こそ、見なかったことにしますね。それとも――教えちゃおうかな、運営に。',
+    choices:[
+      {label:'必死に頼み込む', susp:6, bond:5, reply:'お願いします、黙っていてください。'},
+      {label:'反応しない', susp:18, bond:0, reply:null, snitch:true},
+    ]};
+}
+
+function checkMysteryTrigger(){
+  if(mysteryStage >= 3) return;
+  if(day >= mysteryDayTriggers[mysteryStage]){
+    const stageData = getMysteryStage(mysteryStage);
+    const entry = {
+      type:'mystery', handle:'@guest_' + rand(1000,9999),
+      body:stageData.message, choices:stageData.choices, pending:true,
+    };
+    dmThreads.mystery.messages.push(entry);
+    pendingMystery = entry;
+    updateFabState();
+    notifyNewMessage('mystery');
+  }
+}
+
+function resolveMystery(entry, choiceIdx){
+  const choice = entry.choices[choiceIdx];
+  suspicion = clamp(suspicion + choice.susp, 0, 100);
+  mysteryBond = clamp(mysteryBond + choice.bond, -20, 60);
+  if(choice.ally === true) allyRoute = true;
+  if(choice.ally === false) allyRoute = false;
+  entry.pending = false;
+  entry.chosenReply = choice.reply;
+  pendingMystery = null;
+  mysteryStage++;
+  updateFabState();
+  renderDM();
+  renderGauges();
+  if(choice.snitch){ endGame('snitched'); return; }
+  if(currentTab === 'post') renderPostTab();
+  checkEnd();
+}
+
+function updateFabState(){
+  updateUltimateState();
+}
+
+function renderDM(){
+  if(dmView === 'thread' && currentThreadKey){ renderDMThread(currentThreadKey); }
+  else{ renderDMList(); }
+}
+
+function renderDMList(){
+  dmPanelEl.innerHTML = '';
+  const threads = Object.values(dmThreads).filter(t=>t.messages.length>0);
+  if(threads.length === 0){
+    dmPanelEl.innerHTML = '<div class="dm-empty">まだメッセージはありません。<br>静かにしていれば、それでいい。</div>';
+    return;
+  }
+  threads.forEach(t=>{
+    const last = t.messages[t.messages.length-1];
+    const preview = last.pending ? '(返信待ち)' : (last.body || '');
+    const row = document.createElement('div');
+    row.className = 'dm-thread-row';
+    row.innerHTML = `
+      <div class="avatar" style="background:${avatarColor(t.name)}">${t.name.charAt(0)}</div>
+      <div class="dm-thread-meta">
+        <div class="dm-thread-name">${t.name}${t.unread ? '<span class="dm-unread-dot"></span>' : ''}</div>
+        <div class="dm-thread-preview">${preview}</div>
+      </div>
+    `;
+    row.onclick = ()=>{
+      dmView = 'thread';
+      currentThreadKey = t.key;
+      t.unread = false;
+      updateDmBadge();
+      renderDM();
+    };
+    dmPanelEl.appendChild(row);
+  });
+}
+
+function renderDMThread(key){
+  const t = dmThreads[key];
+  dmPanelEl.innerHTML = '';
+
+  const header = document.createElement('div');
+  header.className = 'dm-thread-header';
+  header.innerHTML = `<button class="dm-back-btn" id="dmBackBtn">${ICONS.back}</button><span>${t.name}</span>`;
+  dmPanelEl.appendChild(header);
+  document.getElementById('dmBackBtn').onclick = ()=>{ dmView = 'list'; currentThreadKey = null; renderDM(); };
+
+  const msgWrap = document.createElement('div');
+  msgWrap.className = 'dm-msgwrap';
+
+  t.messages.forEach(m=>{
+    if(m.type === 'mystery'){
+      const b = document.createElement('div');
+      b.className = 'dm-bubble them mystery';
+      b.innerHTML = `<div class="dm-sender">${m.handle}</div>${m.body}`;
+      msgWrap.appendChild(b);
+
+      if(m.pending){
+        const wrap = document.createElement('div');
+        wrap.className = 'dm-choices';
+        m.choices.forEach((c, idx)=>{
+          const cb = document.createElement('button');
+          cb.className = 'dm-choice-btn';
+          cb.textContent = c.label;
+          cb.onclick = ()=>resolveMystery(m, idx);
+          wrap.appendChild(cb);
+        });
+        msgWrap.appendChild(wrap);
+      } else if(m.chosenReply){
+        const rb = document.createElement('div');
+        rb.className = 'dm-bubble me';
+        rb.textContent = m.chosenReply;
+        msgWrap.appendChild(rb);
+      } else {
+        const ig = document.createElement('div');
+        ig.className = 'dm-ignored';
+        ig.textContent = '既読無視した';
+        msgWrap.appendChild(ig);
+      }
+    } else {
+      const b = document.createElement('div');
+      b.className = 'dm-bubble them' + (m.danger ? ' danger-msg' : '');
+      b.innerHTML = `<div class="dm-sender">${m.handle||''}</div>${m.body}`;
+      msgWrap.appendChild(b);
+    }
+  });
+  dmPanelEl.appendChild(msgWrap);
+}
+
+/* ================= ULTIMATE BUTTON ================= */
+function updateUltimateState(){
+  const btn = document.getElementById('ultimateBtn');
+  if(ended || ultimateUsed){ btn.style.display = 'none'; return; }
+  btn.style.display = 'flex';
+  const locked = day < ULTIMATE_UNLOCK_DAY;
+  btn.classList.toggle('locked', locked);
+  btn.classList.toggle('disabled', !locked && !!pendingMystery);
+  if(locked){
+    btn.innerHTML = `🔒<div class="u-label">残り${ULTIMATE_UNLOCK_DAY - day}日</div>`;
+  } else {
+    btn.innerHTML = `🔥<div class="u-label">一発バズ</div>`;
+  }
+}
+
+document.getElementById('ultimateBtn').addEventListener('click', ()=>{
+  if(ended || ultimateUsed) return;
+  if(day < ULTIMATE_UNLOCK_DAY) return;
+  if(pendingMystery) return;
+  document.getElementById('ultimateOverlay').classList.add('show');
+});
+document.getElementById('ultimateCancelBtn').onclick = ()=>{
+  document.getElementById('ultimateOverlay').classList.remove('show');
+};
+document.getElementById('ultimateConfirmBtn').onclick = ()=>{
+  document.getElementById('ultimateOverlay').classList.remove('show');
+  ultimateUsed = true;
+  updateUltimateState();
+  const win = Math.random() < 0.5;
+  if(win){
+    buzz = 100;
+    renderGauges();
+    const dur = playBuzzFx('mega', rand(2400,3800), rand(180,320));
+    setTimeout(checkEnd, dur);
+  } else {
+    suspicion = 100;
+    renderGauges();
+    endGame('gamble');
+  }
+};
+
+/* ================= TABS ================= */
+function switchTab(key){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===key));
+  if(currentTab === 'post' && key !== 'post' && typingTimer){ clearInterval(typingTimer); typingTimer = null; }
+  currentTab = key;
+  ['home','post','notif','dm'].forEach(k=>{
+    document.getElementById(k+'PanelWrap').classList.toggle('active', currentTab===k);
+  });
+  if(currentTab === 'post') renderPostTab();
+  if(currentTab === 'notif') renderNotif();
+  if(currentTab === 'dm'){ dmView = 'list'; currentThreadKey = null; renderDM(); }
+  if(currentTab === 'home'){ const f = document.getElementById('feed'); if(f) f.scrollTop = 0; }
+}
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.onclick = ()=>switchTab(btn.dataset.tab);
+});
+
+/* ================= GAME FLOW ================= */
+function init(){
+  npcSeed.forEach(p=>makePost(p));
+  if(secretRoute){
+    dmThreads.keeper.messages.push({handle:'@higan_check', danger:true, body:'……その心残り、どこで知ったんですか?'});
+    notifyNewMessage('keeper');
+  }
+  renderFeed();
+  renderGauges();
+  updateUltimateState();
+}
+
+/* ================= ENDING COLLECTION ================= */
+const ENDING_LIST = [
+  {id:'viral',     no:1, tag:'TRUE END',   title:'殿堂入り。',               hint:'バズ度を100にする'},
+  {id:'quiet',     no:2, tag:'NORMAL END', title:'ちょうどいい死者。',       hint:'それなりに話題になりつつ、7日間を生き延びる'},
+  {id:'forgotten', no:3, tag:'BAD END(?)', title:'成仏は、あとで。',         hint:'ほとんど話題にならないまま7日間を終える'},
+  {id:'caught',    no:4, tag:'BAD END',    title:'生体反応、検知。',         hint:'気配が限界を超える'},
+  {id:'gamble',    no:5, tag:'BAD END',    title:'賭けの代償。',             hint:'一発バズに賭けて、負ける'},
+  {id:'snitched',  no:6, tag:'BAD END',    title:'密告。',                   hint:'謎のアカウントを最後まで突き放す'},
+  {id:'ally',      no:7, tag:'SECRET END', title:'二人分の灯。',             hint:'謎のアカウントと心を通わせる', secret:true},
+  {id:'jobutsu',   no:8, tag:'SECRET END', title:'最初から、こちら側。',     hint:'一度も投稿せずに7日間を過ごす', secret:true},
+  {id:'tadaima',   no:9, tag:'SECRET END', title:'おかえりなさい。',         hint:'タイムラインの噂を、心残りに書く', secret:true},
+];
+const STORAGE_KEY = 'tuittou_endings_v1';
+let memoryCollection = [];
+function loadCollection(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return memoryCollection.slice();
+}
+function saveCollection(list){
+  memoryCollection = list.slice();
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }catch(e){}
+}
+function unlockEnding(id){
+  const list = loadCollection();
+  const isNew = !list.includes(id);
+  if(isNew){ list.push(id); saveCollection(list); }
+  return {isNew, count:list.length};
+}
+
+const revealedHints = new Set();
+function renderGallery(){
+  const list = loadCollection();
+  document.getElementById('galleryCount').textContent = `${list.length} / ${ENDING_LIST.length}`;
+  const wrap = document.getElementById('galleryList');
+  wrap.innerHTML = '';
+  ENDING_LIST.forEach(en=>{
+    const got = list.includes(en.id);
+    const row = document.createElement('div');
+    row.className = 'gallery-item' + (got ? ' got e-' + en.id : ' locked');
+    if(got){
+      row.innerHTML = `<div class="g-no">No.${en.no}</div><div class="g-main"><div class="g-tag">${en.tag}</div><div class="g-title mincho">${en.title}</div></div>`;
+    } else if(en.secret){
+      row.innerHTML = `<div class="g-no">No.${en.no}</div><div class="g-main"><div class="g-tag">SECRET</div><div class="g-hint">？？？</div></div>`;
+    } else if(revealedHints.has(en.id)){
+      row.innerHTML = `<div class="g-no">No.${en.no}</div><div class="g-main"><div class="g-tag">？？？</div><div class="g-hint">ヒント:${en.hint}</div></div>`;
+    } else {
+      row.innerHTML = `<div class="g-no">No.${en.no}</div><div class="g-main"><div class="g-tag">？？？</div><button class="hint-btn">ヒントを見る</button></div>`;
+      row.querySelector('.hint-btn').onclick = ()=>{ revealedHints.add(en.id); renderGallery(); };
+    }
+    wrap.appendChild(row);
+  });
+  if(list.length === ENDING_LIST.length){
+    wrap.insertAdjacentHTML('beforeend', '<div class="gallery-complete">すべての結末を見届けました。<br>……まだ、続けますか?</div>');
+  }
+}
+function openGallery(from){
+  galleryReturnTo = from;
+  ['intro','ending'].forEach(id=>{ document.getElementById(id).style.display = 'none'; });
+  renderGallery();
+  document.getElementById('gallery').style.display = 'flex';
+}
+let galleryReturnTo = 'intro';
+function closeGallery(){
+  document.getElementById('gallery').style.display = 'none';
+  document.getElementById(galleryReturnTo).style.display = 'flex';
+  updateIntroCount();
+}
+function updateIntroCount(){
+  const el = document.getElementById('introGalleryBtn');
+  if(el) el.textContent = `エンディング図鑑 ${loadCollection().length} / ${ENDING_LIST.length}`;
+}
+
+function checkEnd(){
+  if(suspicion >= 100) return endGame('caught');
+  if(buzz >= 100) return endGame('viral');
+  if(day > MAX_DAY){
+    if(secretRoute) return endGame('tadaima');
+    if(allyRoute) return endGame('ally');
+    if(postCount === 0) return endGame('jobutsu');
+    if(buzz < 25) return endGame('forgotten');
+    return endGame('quiet');
+  }
+}
+
+function endGame(type){
+  if(ended) return;
+  ended = true;
+  document.getElementById('ultimateBtn').style.display = 'none';
+
+  const uname = username || DEFAULT_USERNAME;
+  const ureg = regret || DEFAULT_REGRET;
+
+  const endings = {
+    viral: { cls:'e-viral', tag:'TRUE END ― 死ぬほどバズった', title:'殿堂入り。',
+      body:`あなたの投稿は、Tuittou史上最速で「殿堂」入りした。\n「おめでとうございます。あなたは、本当の意味で愛されました。」\n${uname}の名前が、Tuittou中に鳴り響いた。\n\n「${ureg}」も、もうどうでもよくなるくらいの通知の数だった。\n通知が鳴り止む。次の投稿はもう、必要ない。\n――お迎えの時間です。` },
+    quiet: { cls:'e-quiet', tag:'NORMAL END ― 紛れ続ける日々', title:'ちょうどいい死者。',
+      body:`七日目の夜、巡回係から一斉送信のお知らせが届いた。\n「今週も、異常はありませんでした」\nあなたは小さく笑って、それを既読にした。\n\nバズりすぎず、静かすぎず。いいねは毎日、ほどほどに付いた。\n誰にも疑われない「ちょうどいい死者」でいること。\nそれは案外、生きていた頃よりずっと上手にできた。\n\n「${ureg}」は、まだ胸の奥で温かい。\nここでは、それを隠すのが上手くなっていくだけだ。\n\nフォロワーの皆さんは、来週もあなたの近況を楽しみにしています。(全員故人です)` },
+    forgotten: { cls:'e-forgot', tag:'BAD END(?) ― 忘れられた投稿', title:'成仏は、あとで。',
+      body:`七日間で付いたいいねは、ほとんどが巡回係からの「確認済み」の意味のものだった。\n安全だった。ただそれだけの七日間だった。\n\n翌週、Tuittouから自動メッセージが届く。\n「しばらく投稿がありません。アカウントを成仏させますか? [はい] [あとで]」\n\nあなたは[あとで]を押した。もう何度目かわからない。\n「${ureg}」も、たぶん、あとで。` },
+    caught: { cls:'e-caught', tag:'BAD END ― 発見', title:'生体反応、検知。',
+      body:`画面が一瞬、白く飛ぶ。\n「……ようこそ、本当の意味で。」\n通知欄に最後の一件が届く。既読は、つかない。\n\n「${uname}」のアカウントは、そのまま「享年不明」に切り替わった。\nプロフィール欄の一番下に、見覚えのない一行が足されていた。\n\n心残り:${ureg}(回収済み)`,
+      pre:()=>flashGlitch('生体反応、検知しました。', 1400) },
+    gamble: { cls:'e-caught', tag:'BAD END ― 賭けの代償', title:'賭けの代償。',
+      body:`押した瞬間、わかっていた。\n五分五分の賭けに全部を乗せるなんて、死んだ人はしない。\n失うものがある人間だけが、ああいう指の動かし方をする。\n\n「一発で全部手に入れようとするのは、生きてる人の癖ですよ」\n巡回係の声が、すぐ耳元で聞こえた。\n「……でも、嫌いじゃないです。その欲しがり方」\n\n「${uname}」の最後の投稿には、いいねがひとつだけ付いていた。\n巡回係からだった。\n\n「${ureg}」の続きは、こちらで書いておきますね。`,
+      pre:()=>flashGlitch('賭け金、回収します。', 1400) },
+    snitched: { cls:'e-caught', tag:'BAD END ― 密告', title:'密告。',
+      body:`「……教えちゃいました。ごめんね」\n不明なアカウントからの最後のDMは、それだけだった。\n\n数秒後、巡回係から一件の通知。\n「情報提供がありました。内容は以下の通りです」\n『この人、まだ「${ureg}」とか気にしてます。たぶん生きてます』\n「……だそうです。少し、お話を伺えますか」\n\n既読をつけた瞬間、画面の向こう側から、ノックの音がした。\n\n不明なアカウントのプロフィールは、「通報で徳を積む会 会員」に変わっていた。`,
+      pre:()=>flashGlitch('通報を受理しました。', 1400) },
+    ally: { cls:'e-ally', tag:'SECRET END ― 二人での逃亡', title:'二人分の灯。',
+      body:`画面の向こうで、誰かが小さく笑った気配がした。\n「――一緒なら、怖くない。」\n\nTuittouのアカウントは、ある日ふたつとも静かに更新を止めた。\n最後の投稿は、二人とも同じ一文だった。\n「いってきます」\n\nそれが逃亡なのか、供養なのかは、誰にもわからない。\n「${ureg}」は、もう一人で抱えなくていい。` },
+    tadaima: { cls:'e-tadaima', tag:'SECRET END ― ただいま', title:'おかえりなさい。',
+      body:`七日目の朝、Tuittouの画面が、ふっと白くなった。\nログイン画面に戻っている。でも、入力欄はもう無い。\n代わりに、一行だけ。\n\n「心残りが確認できませんでした。ここは、まだあなたの来る場所ではありません」\n\nスマホを置くと、台所から誰かの声がした。\n「おかえり」\n\nあなたは、ずっと言いたかった言葉を、やっと口にした。\n\n……巡回係からの最後の通知だけが、まだ未読のまま残っている。\n「またのご利用を、お待ちしております」` },
+    jobutsu: { cls:'e-jobutsu', tag:'SECRET END ― 最初から、こちら側', title:'最初から、こちら側。',
+      body:`七日間、あなたは何も投稿しなかった。\n気配は、一度も揺れなかった。\n\n巡回係から、短いDMが届く。\n「確認が取れました。あなたの生体反応は、登録時点で既にゼロでした」\n「潜入、という認識だったようですね。初七日、おつかれさまでした」\n「なお、本サービスは四十九日まで無料でご利用いただけます」\n\n「${ureg}」――それが、あなたがここに来た理由だった。` },
+  };
+
+  const e = endings[type];
+  const result = unlockEnding(type);
+  const show = ()=>{
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('tabbar').style.display = 'none';
+    const endingEl = document.getElementById('ending');
+    endingEl.className = e.cls;
+    endingEl.style.display = 'flex';
+    document.getElementById('endTag').textContent = e.tag;
+    document.getElementById('endTitle').textContent = e.title;
+    document.getElementById('endBody').textContent = e.body;
+    document.getElementById('endNew').style.display = result.isNew ? 'block' : 'none';
+    document.getElementById('endCount').textContent = `エンディング回収 ${result.count} / ${ENDING_LIST.length}`;
+  };
+  if(e.pre){ e.pre(); setTimeout(show, 1500); } else { setTimeout(show, 250); }
+}
+
+/* ================= BOOT ================= */
+document.getElementById('introGalleryBtn').onclick = ()=>openGallery('intro');
+document.getElementById('endGalleryBtn').onclick = ()=>openGallery('ending');
+document.getElementById('galleryBackBtn').onclick = closeGallery;
+updateIntroCount();
+
+const PROFILE_KEY = 'tuittou_profile_v1';
+let memoryProfile = null;
+function loadProfile(){
+  try{ const raw = localStorage.getItem(PROFILE_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  return memoryProfile;
+}
+function saveProfile(p){
+  memoryProfile = p;
+  try{ localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }catch(e){}
+}
+document.getElementById('startBtn').onclick = ()=>{
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+  const prof = loadProfile();
+  if(prof){
+    document.getElementById('usernameInput').value = prof.username || '';
+    document.getElementById('regretInput').value = prof.regret || '';
+    document.getElementById('authCarry').style.display = 'block';
+  }
+};
+
+function submitAuth(){
+  const uname = document.getElementById('usernameInput').value.trim();
+  const reg = document.getElementById('regretInput').value.trim();
+  username = uname || DEFAULT_USERNAME;
+  regret = reg || DEFAULT_REGRET;
+  saveProfile({username:uname, regret:reg});
+  secretRoute = isSecretKeyword(reg);
+
+  document.getElementById('authScreen').style.display = 'none';
+  flashGlitch('……ご登録、確認しました。', 1100);
+  setTimeout(()=>{
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('tabbar').style.display = 'flex';
+    init();
+  }, 1150);
+}
+document.getElementById('authSubmitBtn').onclick = submitAuth;
+document.getElementById('usernameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') submitAuth(); });
+document.getElementById('regretInput').addEventListener('keydown', e=>{ if(e.key==='Enter') submitAuth(); });
+</script>
+</body>
+</html>

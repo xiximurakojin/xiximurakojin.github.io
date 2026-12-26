@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>レンタルゲーム 個人情報</title>
+<meta name="claude:search" content="宍村個人情報が作ったブラウザゲームを並べた、アングラなレンタルゲーム屋ふうの作品まとめページ。薄暗い棚に縦書きの背表紙がぎっしり並び、タップするとビデオが引き出されて説明が読め、借りるとゲームが始まる。ローポリ、ドット絵、ざらついた初代3Dゲーム機ふうの画面。ゲーム一覧、VHS、ホラー。">
+<meta name="description" content="宍村個人情報のブラウザゲームが並ぶ、怪しいレンタルゲーム屋。1本0円、返却不要。">
+<link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png">
+<meta property="og:type" content="website"><meta property="og:title" content="レンタルゲーム 個人情報"><meta property="og:description" content="宍村個人情報のブラウザゲームが並ぶ、怪しいレンタルゲーム屋。1本0円、返却不要。">
+<meta property="og:url" content="https://xiximurakojin.github.io/"><meta property="og:image" content="https://xiximurakojin.github.io/img/ogp.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@nikurobo">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#d8cfb4;--red:#a32a22;--yel:#c9a227;--bg:#0b0908}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.75 "DotGothic16","MS Gothic",monospace;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;left:0;top:0;image-rendering:pixelated;pointer-events:none}
+#shop{position:relative;overflow:hidden}
+#shop button{position:absolute;background:none;border:0;padding:0;margin:0;color:transparent;font:inherit;cursor:pointer;overflow:hidden}
+#shop button:focus-visible{outline:4px solid var(--yel);outline-offset:-4px}
+.hid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+footer{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:0 24px;justify-content:center;align-items:center;padding:8px 16px 14px}
+.paper{flex:0 1 480px;background:#a39a7c;color:#1a1512;padding:14px 20px 16px;transform:rotate(-1deg);margin:0 8px 10px}
+.paper h2{font:inherit;font-size:20px;margin:0 0 4px;color:#7d1712}.paper p{margin:0}
+footer::before{content:"";flex:0 0 100%}
+footer .paper+span{margin-left:8px}
+footer a{color:var(--yel);min-height:44px;display:inline-flex;align-items:center}
+dialog{position:fixed;margin:0;border:4px solid #5c5138;background:#100d0b;color:var(--ink);padding:20px;overflow:auto;inset:auto 10px 10px 10px;width:auto;max-width:none;max-height:54dvh}
+dialog::backdrop{background:none}
+dialog h2{font:400 32px/1.15 "DotGothic16",monospace;margin:0 0 10px;color:#f0e6c4}
+dialog p{margin:0}
+dialog ul{list-style:none;display:flex;flex-wrap:wrap;gap:2px 16px;margin:8px 0;padding:0;color:#9c9170}
+.memo{border-top:2px dashed #5c5138;padding-top:8px;color:#c98a7c}
+.act{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-top:14px}
+.act a,.act button{font:inherit;min-height:48px;display:inline-flex;align-items:center;padding:0 20px;cursor:pointer;text-decoration:none}
+.act a{background:var(--red);color:#fff;border:4px outset #c9554a}
+.act button{background:#2a241c;color:var(--ink);border:4px outset #5c5138}
+.act a:active,.act button:active{border-style:inset}
+.act :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.act span{color:#9c9170}
+@media(min-width:700px){dialog{inset:auto 5vw auto auto;top:50%;translate:0 -50%;width:min(44vw,480px);max-height:86dvh;padding:28px}}
+@media(max-width:699px){dialog h2{font-size:24px}dialog{padding:16px}}
+/* 3Dが使えない端末では、文字だけの棚にする */
+.flat #cv{display:none}.flat #shop button{color:var(--ink);background:#2a1d17;border:2px solid #0b0908;writing-mode:vertical-rl}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-hidden="true"></canvas>
+<main id="shop"><h1 class="hid">レンタルゲーム 個人情報</h1><div id="bt"></div>
+<footer><section class="paper"><h2>実況・スクショについて</h2><p>すべてのゲームで、実況・スクショOKです。<br>報告は不要です。<br>ゲームへのリンクを貼ってください。</p></section><span>制作：宍村個人情報</span><a href="https://x.com/nikurobo" target="_blank" rel="noopener">X @nikurobo</a></footer></main>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+/* ===== 作品 =====
+   url があると札が「可」（すぐ遊べる）、空なら「未」（準備中）。
+   soon:1 はURLだけ先に決まっているもの。このページを GitHub Pages に置くと、
+   そのURLが公開されているか自動で調べて、公開されていれば「可」に変わる。 */
+const TAPES=[
+{id:'gamen',url:'https://xiximurakojin.github.io/gamenchosei/',t:'画面調整',v:1,img:'img/room.jpg',
+ d:'ピンクのテレビのつまみを回して、明るさ・色あい・ピントを指示どおりに合わせるホラー。合わせるほど、見えてはいけないものが見えてくる。',tag:['ホラー','結末8種類','音が出ます'],m:'返却されたテープを再生すると、毎回ちがう部屋が映っています。'},
+{id:'dema',url:'https://xiximurakojin.github.io/8bandema/',t:'8番デマ口',
+ d:'毎日のタイムラインから嘘松を見つけて、リプライで指摘する。なければ寝て次の日へ。まちがえると1日目に戻る。8日目の朝を迎えたらクリア。',tag:['まちがい探し','SNS'],m:'「この店で借りたら人生変わった」という投稿がありました。嘘松です。',
+ a:'<rect width="200" height="300" fill="#ffcf1a"/><rect y="226" width="200" height="74" fill="#111"/><path d="M34 96h140a14 14 0 0 1 14 14v78a14 14 0 0 1-14 14H96l-30 30v-30H34a14 14 0 0 1-14-14v-78a14 14 0 0 1 14-14z" fill="#fff" stroke="#111" stroke-width="6"/><circle cx="50" cy="124" r="13" fill="#d3231f"/><path d="M74 118h64M74 131h40M40 154h124M40 171h92" stroke="#111" stroke-width="7" stroke-linecap="round"/><path d="m122 146 48 48m0-48-48 48" stroke="#d3231f" stroke-width="13" stroke-linecap="round"/><text x="24" y="272" fill="#ffcf1a" font-size="25" font-weight="900">嘘松→</text>'},
+{id:'buzz',url:'https://xiximurakojin.github.io/tuittou/',t:'死ぬほど<br>バズりたい',
+ d:'死者専用のSNSに、生きたまま潜入する。生きているとバレないように投稿して、死ぬほどバズれ。',tag:['ホラー','ARG風','結末9種類'],m:'前に借りたお客様、投稿だけは今も続いています。',
+ a:'<rect width="200" height="300" fill="#1b3f8f"/><path d="M0 210q50-26 100 0t100 0v90H0z" fill="#0f2560"/><ellipse cx="104" cy="118" rx="42" ry="11" fill="none" stroke="#ffe66b" stroke-width="7"/><path d="M104 246C20 188 44 134 78 138q18 2 26 20 8-18 26-20c34-4 58 50-26 108z" fill="#ff4d79"/><path d="M62 164q4-14 17-14" stroke="#ffc1d0" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M84 182v10M124 182v10M90 210q14-12 28 0" stroke="#4a0a20" stroke-width="6" stroke-linecap="round" fill="none"/><text x="24" y="284" fill="#fff" font-size="22" font-weight="900">♥ 4444</text>'},
+{id:'osanpo',url:'https://xiximurakojin.github.io/yorunosanpo/',t:'夜の<br>おさんぽ',img:'img/osanpo.jpg',
+ d:'夜道で犬の散歩。向こうから来る人が、ほんとうに人かどうか。犬のしっぽを見て、あぶないと思ったらリードを引いて立ち止まる。',tag:['ホラー','約2分','まれにびっくり演出'],m:'犬は必ず無事です。犬は。'},
+{id:'hagashi',url:'https://xiximurakojin.github.io/hagasibattle/',t:'ハガシ<br>バトル',
+ d:'推しの手をにぎったまま、連打で粘る握手会アクション。剥がしスタッフは容赦なく増える。',tag:['連打','バカゲー','推し活'],m:'このテープ、棚から剥がれません。',
+ a:'<rect width="200" height="300" fill="#ff3d8b"/><g stroke="#ff74ac" stroke-width="16"><path d="M100 190-40 60M100 190 240 60M100 190-40 330M100 190 240 330M100 190V-20M100 190V330"/></g><path d="M0 208q50-34 92-16" stroke="#ffd9b8" stroke-width="28" fill="none"/><path d="M200 172q-44 38-100 20" stroke="#ffc79c" stroke-width="28" fill="none"/><path d="M78 178h44M78 192h44M78 206h44" stroke="#ffe9d6" stroke-width="13" stroke-linecap="round"/><path d="M0 194v30M200 158v30" stroke="#262626" stroke-width="44"/><path d="M100 160c-32-22-18-42 0-26 18-16 32 4 0 26z" fill="#fff"/><text x="26" y="282" fill="#fff" font-size="17" font-weight="900">お時間です</text>'},
+{id:'okazu',url:'https://xiximurakojin.github.io/harunatsu/',t:'はるなつの<br>おかず',
+ d:'レシピサイト「おうちレシピノート」に残された、実家のレシピをたどる。少し切ないWeb探索ミステリー。',tag:['ARG','少し切ない'],m:'巻き戻すと、だしの匂いがします。',
+ a:'<rect width="200" height="300" fill="#fff"/><g fill="#f58a6b" opacity=".45"><path d="M0 0h25v300H0zM50 0h25v300H50zM100 0h25v300h-25zM150 0h25v300h-25z"/><path d="M0 0h200v25H0zM0 50h200v25H0zM0 100h200v25H0zM0 150h200v25H0zM0 200h200v25H0zM0 250h200v25H0z"/></g><rect x="10" y="10" width="180" height="82" fill="#fffbe9"/><path d="M24 180h154q-4 76-54 84H78q-50-8-54-84z" fill="#2b6f86"/><ellipse cx="101" cy="180" rx="77" ry="21" fill="#e8f2ee"/><ellipse cx="101" cy="181" rx="65" ry="15" fill="#a8541f"/><ellipse cx="80" cy="177" rx="21" ry="9" fill="#e9b04c"/><ellipse cx="122" cy="181" rx="19" ry="8" fill="#d9742f"/><path d="m92 172 16-6 6 8-16 6z" fill="#4c8a3a"/><path d="M76 148q-12-14 0-28t0-22M124 148q-12-14 0-28t0-22" stroke="#d98b70" stroke-width="5" fill="none" stroke-linecap="round"/>'},
+{id:'chikuwa',soon:1,url:'https://xiximurakojin.github.io/chikuwa/',t:'全国ちくわの<br>穴保存会',
+ d:'ちくわの穴だけを大真面目に保存する団体の、公式サイトを探索する。笑えるけど、ちゃんとホラー。',tag:['ホラー','ARG','結末5種類'],m:'ビデオの穴に指を入れないでください。',
+ a:'<rect width="200" height="300" fill="#f5e3c0"/><path d="M0 238h200v62H0z" fill="#8e4a1e"/><ellipse cx="102" cy="180" rx="78" ry="80" fill="#c47a38"/><ellipse cx="102" cy="180" rx="68" ry="70" fill="#fff6df"/><ellipse cx="102" cy="180" rx="33" ry="36" fill="#1b0d08"/><path d="M38 130q12-26 38-34" stroke="#8e4a1e" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="93" cy="182" r="5" fill="#fff"/><circle cx="113" cy="182" r="5" fill="#fff"/>'},
+{id:'geinin',url:'',t:'この地下芸人<br>のこと<br>覚えてる？',
+ d:'漫才コンビ「ヒトデナシ」を、掲示板とファンサイトを行き来しながら調べていくWeb探索ミステリー。',tag:['ARG','謎解き','結末4種類'],m:'入荷した記憶がありません。',
+ a:'<rect width="200" height="300" fill="#6b1230"/><path d="M0 0h200v116q-20-16-40 0-20-16-40 0-20-16-40 0-20-16-40 0-20-16-40 0z" fill="#a51d3d"/><path d="M0 252h200v48H0z" fill="#c98147"/><ellipse cx="100" cy="258" rx="94" ry="22" fill="#ffe7a8"/><g fill="none" stroke="#ffd9e2" stroke-width="4" stroke-dasharray="7 8"><circle cx="56" cy="160" r="19"/><path d="M30 256v-52q0-18 26-18t26 18v52"/><circle cx="146" cy="160" r="19"/><path d="M120 256v-52q0-18 26-18t26 18v52"/></g><path d="M100 262v-88" stroke="#ddd" stroke-width="5"/><rect x="91" y="146" width="18" height="34" rx="8" fill="#eee"/><path d="M91 156h18M91 165h18" stroke="#777" stroke-width="3"/>'},
+{id:'munyu',url:'',t:'むにゅぎゅ',
+ d:'写真を入れると、人や犬や猫がやわらかいスクイーズになる。ひっぱる、つぶす、ぎゅっとする。写真は端末の外に出ない。',tag:['感触','写真で遊ぶ'],m:'ケースごと、やわらかくなっています。',
+ a:'<rect width="200" height="300" fill="#ffd3e4"/><path d="M34 214c-24-60 18-104 66-100s96 30 74 98c-10 42-126 44-140 2z" fill="#fff"/><path d="M34 214c10 42 130 40 140-2-30 20-104 26-140 2z" fill="#f3b3cd"/><path d="M48 132 40 88l40 26zM150 134l14-42-42 22z" fill="#fff"/><circle cx="76" cy="176" r="7" fill="#4a1734"/><circle cx="130" cy="176" r="7" fill="#4a1734"/><path d="M94 188q9 9 18 0" stroke="#4a1734" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="58" cy="192" rx="12" ry="7" fill="#ff9dc1"/><ellipse cx="149" cy="192" rx="12" ry="7" fill="#ff9dc1"/><path d="M200 128q-28 8-36 34 22 8 36 2zM0 236q34-4 48-30-24-12-48-2z" fill="#ffc9a3"/>'},
+{id:'harisen',url:'',t:'ハリセン<br>商店街',
+ d:'夕暮れの商店街で、迷惑ジジイたちをハリセンでツッコんで吹っ飛ばす。全6波。',tag:['アクション','ドット絵'],m:'店長も一度、吹っ飛ばされました。',
+ a:'<rect width="200" height="300" fill="#e8502d"/><circle cx="100" cy="222" r="74" fill="#ffc53a"/><path d="M0 170h52v130H0zM148 160h52v140h-52z" fill="#5a1d2e"/><path d="M0 190h62l-10 22H0zM200 182h-64l10 22h54z" fill="#fff1d6"/><g transform="rotate(24 100 210)"><path d="M88 236 52 116l24 10 12-16 12 16 12-16 12 16 24-10-36 120z" fill="#fff"/><path d="m76 126 18 108M100 126v108M124 126l-18 108" stroke="#c9b9a0" stroke-width="4"/><rect x="86" y="230" width="28" height="44" rx="5" fill="#d3231f"/></g>'},
+{id:'asmr',url:'',t:'ASMR<br>メーカー',
+ d:'スライム、キネティックサンド、パキパキのロウ。自分の指でさわって、気持ちいい音と見た目を作る。',tag:['感触','音'],m:'お静かに。いま、いいところです。',
+ a:'<rect width="200" height="300" fill="#a8e4e8"/><path d="M0 200h200v100H0z" fill="#fff"/><path d="M24 214v-70h34v70zM62 214v-70h34v70z" fill="#ff9f8a"/><path d="m104 214 16-68 34 8-18 66z" fill="#ffb8a6"/><path d="M24 144h34l8-10H34zM62 144h34l8-10H72z" fill="#ffd0c4"/><path d="M14 232c0-16 20-20 60-18s112-8 114 18-28 20-30 38-20 14-20 0-14-16-18 0-18 26-24 6-16-10-22 0-20 8-20-8-40-12-40-36z" fill="#8a63d2"/><path d="M34 230q30-10 66-8" stroke="#d6c2ff" stroke-width="7" fill="none" stroke-linecap="round"/>'},
+{id:'denwa',url:'',t:'公衆電話の夢',v:1,
+ d:'公衆電話の向こうの、いつの時代の誰かもわからない相手の話を聞く。手帳にメモして、つながりを見つける会話ゲーム。（仮題）',tag:['ドット絵','推理'],m:'店の電話が鳴っても、出ないでください。',
+ a:'<g shape-rendering="crispEdges"><rect width="200" height="300" fill="#5a2f86"/><path d="M20 30h10v10H20zM60 60h5v5h-5zM30 100h5v5h-5zM130 20h5v5h-5zM100 80h10v10h-10z" fill="#ffe0f5"/><path d="M0 250h200v50H0z" fill="#2f1650"/><path d="M30 130h110v140H30z" fill="#3f9f5a"/><path d="M130 130h10v140h-10zM30 260h110v10H30z" fill="#266b3b"/><path d="M80 150h40v20H80z" fill="#cfeec2"/><path d="M80 180h10v10H80zM95 180h10v10H95zM110 180h10v10h-10zM80 195h10v10H80zM95 195h10v10H95zM110 195h10v10h-10zM80 210h10v10H80zM95 210h10v10H95zM110 210h10v10h-10z" fill="#fff"/><path d="M40 145h30v20H40zM40 215h30v20H40zM45 160h15v60H45z" fill="#1f1230"/><path d="M45 235h5v30h25v10H45z" fill="#1f1230"/></g>'}
+];
+/* 背表紙。c=地の色 f=文字色 l=縦書きの行（1行9文字まで） */
+const SPINE={
+ gamen:{c:'#a8506e',f:'#ffe9ee',l:['画面調整']},dema:{c:'#b8921c',f:'#120d06',l:['8番デマ口']},
+ buzz:{c:'#182c63',f:'#e6e9ff',l:['死ぬほどバズりたい']},osanpo:{c:'#10150f',f:'#cfe0b8',l:['夜のおさんぽ']},
+ hagashi:{c:'#8f2450',f:'#ffe3ee',l:['ハガシバトル']},munyu:{c:'#b98a98',f:'#40101f',l:['むにゅぎゅ']},
+ harisen:{c:'#94401f',f:'#ffe7b0',l:['ハリセン商店街']},geinin:{c:'#4d0f20',f:'#f0d9c0',l:['この地下芸人の','こと覚えてる？']},
+ chikuwa:{c:'#b39c70',f:'#2b1408',l:['全国ちくわの','穴保存会']},asmr:{c:'#3f7478',f:'#eafcfa',l:['ASMRメーカー']},
+ denwa:{c:'#35205a',f:'#d9f0c0',l:['公衆電話の夢']},okazu:{c:'#a8674a',f:'#fff0d8',l:['はるなつのおかず']}};
+/* 棚を埋める、名もないビデオ（飾り。さわれない） */
+const FILL=['無題','録画3','消すな','よその運動会','見た','まだ見てない','店長の朝','店長の夜','砂嵐総集編','最終回だけ','となりの部屋','廊下・前編','廊下・後編','おじさん四','おじさん五','留守番','夏休み','夏休み','ビデオの見かた','静かな人','駐車場','鳥のような物','絶対に笑う','予備','天気予報','階段','誕生日','返却不要','母みたいな人','巻き戻し中'];
+const RAIL=['可＝いますぐ遊べます','未＝ただいま準備中','実況・スクショOK','報告は不要です','返却は不要です','走らないでください','巻き戻さないでください','店長はいません','閉店時間は未定です'];
+{
+const $=i=>document.getElementById(i),T=window.THREE,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const can=t=>t.url&&!t.soon,by=i=>TAPES.find(t=>t.id===i),plain=t=>t.t.replace(/<br>/g,'');
+let rent=[];try{rent=JSON.parse(localStorage.getItem('video-kojin')||'[]').filter(by)}catch(e){}
+const seen=new Set(),F='"DotGothic16","MS Gothic",monospace';
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+
+/* ---------- ドット絵のテクスチャ ---------- */
+const cvs=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;return[c,g]};
+// にじみのない文字を1字ずつ置く
+function glyph(g,ch,x,y,col,s=16,vert){
+  const[c,k]=cvs(s,s);k.fillStyle=col;k.font=s+'px '+F;const b=Math.round(s*.88);
+  if(vert&&/[ー・（）…〜＝]/.test(ch)&&ch!=='・'){k.translate(s,0);k.rotate(Math.PI/2);if(ch==='ー'){k.translate(0,s);k.scale(1,-1)}k.fillText(ch,0,b)}
+  else if(vert&&/[っゃゅょッャュョァィゥェォ]/.test(ch))k.fillText(ch,2,b-2);
+  else k.fillText(ch,/[ -~]/.test(ch)?(s-k.measureText(ch).width)/2|0:0,b);
+  const d=k.getImageData(0,0,s,s);for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]>120?255:0;k.putImageData(d,0,0);g.drawImage(c,x,y);
+}
+const vtext=(g,s,x,y,col)=>[...s].forEach((c,i)=>glyph(g,c,x,y+i*16,col,16,true));
+const htext=(g,s,x,y,col,z=16)=>[...s].forEach((c,i)=>glyph(g,c,x+i*z,y,col,z));
+function grime(g,w,h,a=.3,scr=3){
+  const d=g.getImageData(0,0,w,h),p=d.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,e=Math.min(x,w-1-x,y,h-1-y);let k=1-rnd()*a;if(e<1)k*=.62;else if(e<2&&rnd()<.4)k*=1.35;if(y>h*.8)k*=1-(y-h*.8)/h*.9;p[i]*=k;p[i+1]*=k*.98;p[i+2]*=k*.92}
+  g.putImageData(d,0,0);g.fillStyle='#d9cfb466';
+  for(let n=0;n<scr;n++){let x=rnd()*w|0,y=rnd()*h|0;for(let j=0,l=4+rnd()*14;j<l;j++){g.fillRect(x,y++,1,1);if(rnd()<.2)x+=rnd()<.5?1:-1}}
+}
+const tex=c=>{const t=new T.CanvasTexture(c);t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;return t};
+function spine(it,w,h){
+  const[c,g]=cvs(w,h);g.fillStyle=it.c;g.fillRect(0,0,w,h);
+  if(it.real){
+    const s=SPINE[it.id],n=s.l.length,len=Math.max(...s.l.map(l=>l.length))*16;
+    g.fillStyle='#0006';g.fillRect(0,h-24,w,24);g.fillStyle='#fff3';g.fillRect(0,4,w,2);g.fillRect(0,h-27,w,1);
+    s.l.forEach((l,i)=>vtext(g,l,w/2+(n===1?-8:i?-17:1)|0,(n===1&&len>128?4:10),s.f));
+    if(len<112){g.fillStyle=s.f;const y=len+20,m=w/2|0;g.fillRect(m-1,y,2,h-34-y);for(let k=y;k<h-36;k+=6)g.fillRect(m-4,k,8,2)}
+    grime(g,w,h,.22);
+    const ok=can(by(it.id)),did=rent.includes(it.id),x=(w-18)/2|0;
+    g.fillStyle=did?'#a32a22':ok?'#e8c02c':'#77756c';g.fillRect(x,h-21,18,18);glyph(g,did?'済':ok?'可':'未',x+1,h-20,did?'#fff':'#14100a');
+  }else{
+    if(it.t){const len=[...it.t].length*16+8,y=8;g.fillStyle=it.p;g.fillRect(2,y,w-4,Math.min(len,h-16));vtext(g,it.t,(w-16)/2|0,y+4,it.p==='#0000'?'#b5aa8c':'#1a1512')}
+    g.fillStyle='#fff2';g.fillRect(0,h-12,w,1);g.fillRect(0,h-9,w,1);grime(g,w,h,.42,5);
+  }
+  return c;
+}
+
+/* ---------- 棚割り（1単位＝1ドット） ---------- */
+let P=2,W=0,H=0,TOP=100,RAILH=18,BH=172,PITCH=198,items=[],rows=0,total=0,bays=1;
+const COL=['#1c1917','#26201c','#2e2a33','#20291f','#3a2320','#1b2430','#3b3424','#332a28'];
+function layout(){
+  sd=7;items=[];bays=Math.max(1,Math.round(W/270));const post=6,bw=Math.floor((W-post)/bays)-post,k=W>340?3:1;
+  const q=[];let fi=0;const filler=()=>{const f=FILL[fi++],p=['#c9bf9f','#b3ab98','#a89a72','#0000'][rnd()*4|0];return{w:f?22+(rnd()*3|0)*2:14+(rnd()*8|0),h:f?BH-(rnd()*3|0)*5:BH-10-(rnd()*26|0),t:f||'',p,c:COL[rnd()*COL.length|0],z:-(rnd()*9|0)}};
+  TAPES.forEach((t,i)=>{const s=SPINE[t.id];q.push({real:1,id:t.id,w:s.l.length>1?42:28,h:BH,c:s.c,z:0});for(let j=0;j<k;j++)q.push(filler());if(i===4)q.push({gap:1,w:26,h:BH,z:0})});
+  let r=0,b=0;
+  while(q.length||b>0||r<3){
+    let x=post+b*(bw+post),end=x+bw,y=TOP+RAILH+r*PITCH+(PITCH-RAILH-BH);
+    while(true){let it=q[0];
+      if(!it){if(fi<FILL.length||end-x>13)it=filler();else break}else if(it.w<=end-x)q.shift();
+      if(it.w>end-x){const l=end-x;if(l>=11){items.push({w:l,h:BH-14-(rnd()*20|0),t:'',c:COL[rnd()*COL.length|0],z:-6,x,y,r});}break}
+      it.x=x;it.y=y;it.r=r;items.push(it);x+=it.w;if(!it.real&&!it.gap&&rnd()<.12&&end-x>30)x+=2}
+    if(++b>=bays){b=0;r++}
+  }
+  rows=r;total=TOP+RAILH+rows*PITCH+(W>340?112:166);
+}
+
+/* ---------- 3D ---------- */
+let R,sc,cam,rt,ps,pc,pm,world,hero,veil,sign,eyes=[],tvs,D=430;
+const lam=(o)=>new T.MeshLambertMaterial(o);
+const box=(w,h,d,m,x,y,z,p)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);(p||world).add(b);return b};
+function wood(w,h,c){const[k,g]=cvs(w,h);g.fillStyle=c;g.fillRect(0,0,w,h);g.fillStyle='#0004';for(let i=0;i<w*h/90;i++)g.fillRect(rnd()*w|0,rnd()*h|0,6+rnd()*22|0,1);grime(g,w,h,.35,0);return k}
+function signTex(dead){const[c,g]=cvs(140,62);g.fillStyle='#b59a32';g.fillRect(0,0,140,62);g.fillStyle='#8c1f1a';g.fillRect(0,0,140,4);g.fillRect(0,58,140,4);htext(g,'レンタルゲーム',14,6,'#1c2a5c');[...'個人情報'].forEach((s,i)=>glyph(g,s,6+i*32,24,dead&&i===2?'#a18a30':'#8c1f1a',32));sd=3;grime(g,140,62,.25,6);return tex(c)}
+function init(){
+  if(!T)return false;
+  T.ColorManagement.enabled=false;
+  try{R=new T.WebGLRenderer({canvas:$('cv'),antialias:false,powerPreference:'low-power'})}catch(e){return false}
+  R.outputColorSpace=T.LinearSRGBColorSpace;R.setPixelRatio(1);
+  sc=new T.Scene();sc.background=new T.Color('#0b0908');cam=new T.PerspectiveCamera(50,1,10,900);
+  sc.add(new T.AmbientLight('#dfe6cf',2.2));const d=new T.DirectionalLight('#fff3d0',1.6);d.position.set(-.5,.9,1.1);sc.add(d);
+  rt=new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+  pm=new T.ShaderMaterial({uniforms:{t:{value:rt.texture},s:{value:new T.Vector2()},c:{value:0},l:{value:new T.Vector2(.5,.6)},f:{value:1},o:{value:0}},
+   vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`varying vec2 u;uniform sampler2D t;uniform vec2 s,l;uniform float c,f,o;
+   float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23))+c)*43758.5);}
+   float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+   void main(){vec2 p=floor(u*s),q=u;float band=step(.985,sin(u.y*3.+c*1.7));q.x+=band*(h(vec2(p.y,1.))-.5)*.012;
+    vec3 k=texture2D(t,q).rgb;float n=h(p);
+    vec2 v=(u-l)*vec2(s.x/s.y,1.);float a=mix(.7,1.22,smoothstep(.75,.05,length(v)));a=mix(a,1.25,o);
+    float e=1.-dot(u-.5,u-.5)*.75;k*=a*e*f;k+=(n-.5)*.085;
+    k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,.84)*vec3(1.02,1.02,.92);
+    float d=b2(p*.5)*.25+b2(p);k=floor(k*14.+d)/14.;k*=.93+.07*mod(p.y,2.);gl_FragColor=vec4(k,1.);}`});
+  ps=new T.Scene();ps.add(new T.Mesh(new T.PlaneGeometry(2,2),pm));pc=new T.Camera();
+  veil=new T.Mesh(new T.PlaneGeometry(4000,4000),new T.MeshBasicMaterial({color:'#050403',transparent:true,opacity:0,depthWrite:false}));veil.renderOrder=5;
+  hero=new T.Group();hero.visible=false;sc.add(veil,hero);
+  sign=[signTex(0),signTex(1)];return true;
+}
+const kill=g=>{g.traverse(o=>{if(o.geometry)o.geometry.dispose();[].concat(o.material||[]).forEach(m=>{if(m.map&&!sign.includes(m.map)&&m.map!==tvs)m.map.dispose();m.dispose()})});sc.remove(g)};
+function build(){
+  if(world)kill(world);world=new T.Group();sc.add(world);eyes=[];
+  const fl=rows*PITCH+RAILH,mid=W/2,big=W>340;
+  // 奥の壁と背板
+  box(W+400,TOP+120,4,lam({color:'#2c2f27'}),mid,-TOP/2+30,-100);
+  box(W,fl,4,lam({color:'#120d0b'}),mid,-TOP-fl/2,-62);
+  for(let i=0;i<=bays;i++){const bw=Math.floor((W-6)/bays);box(i===bays?W-bays*bw:6,fl,66,lam({map:tex(wood(6,256,'#4a3123'))}),i===bays?(bays*bw+W)/2:i*bw+3,-TOP-fl/2,-30)}
+  for(let r=0;r<=rows;r++){const[c,g]=[wood(W,RAILH,'#553828')].map(c=>[c,c.getContext('2d')])[0];
+    const n=big?2:1;for(let j=0;j<n;j++){const s=RAIL[(r*n+j)%RAIL.length],w=s.length*16+8,x=big?14+j*(W/2|0):(W-w)/2|0;if(w<W-8&&r<rows){g.fillStyle='#a89f80';g.fillRect(x,1,w,16);htext(g,s,x+4,1,'#1a1512')}}
+    const y=-TOP-r*PITCH-RAILH/2,m=lam({map:tex(c)}),s=lam({color:'#3a261b'});box(W,RAILH,64,[s,s,s,lam({color:'#1d130e'}),m,s],mid,y,-32+2-2)}
+  // ビデオ
+  for(const it of items){
+    if(it.gap){const e=new T.Group();[-5,5].forEach(x=>{box(3,3,1,new T.MeshBasicMaterial({color:'#e9e4cc'}),x,0,0,e);box(1,1,1,new T.MeshBasicMaterial({color:'#000'}),x,0,1,e)});e.position.set(it.x+it.w/2,-it.y-60,-42);e.visible=false;world.add(e);eyes.push(e);continue}
+    const s=lam({color:it.c}),f=lam({map:tex(spine(it,it.w,it.h))});s.color.multiplyScalar(.7);if(!it.real)f.color.set('#a8a8a8');
+    it.mesh=box(it.w-.02,it.h,50,[s,s,s,s,f,s],it.x+it.w/2,-(it.y+BH-it.h/2),it.z-25);it.f=f}
+  // 看板
+  const sg=new T.MeshBasicMaterial({map:sign[0]}),dk=lam({color:'#3a3220'});sign.m=sg;box(140,62,14,[dk,dk,dk,dk,sg,dk],big?90:78,-46,-7);
+  box(2,40,2,dk,big?40:28,0,-7);box(2,40,2,dk,big?140:128,0,-7);
+  // ピンクのテレビ
+  const tv=new T.Group(),S=big?1.5:1,pk=lam({color:'#a8506e',flatShading:true}),dp=lam({color:'#5c2439',flatShading:true});
+  const body=new T.Mesh(new T.CylinderGeometry(27,29,32,4,1),pk);body.rotation.y=Math.PI/4;body.scale.z=1;const bg=new T.Group();bg.add(body);bg.scale.set(1,1,.7);tv.add(bg);
+  box(34,24,2,dp,0,2,14,tv);const scr=new T.Mesh(new T.PlaneGeometry(29,19),new T.MeshBasicMaterial({map:tvs}));scr.position.set(0,2.5,15.6);tv.add(scr);
+  ['#a83a4c','#2f7a74','#b8841c'].forEach((c,i)=>box(4,3,3,lam({color:c}),-11+i*7,-12.5,15,tv));
+  [-1,1].forEach(k=>{const a=box(1.6,22,1.6,dp,k*8,25,0,tv);a.rotation.z=-k*.6;const b=new T.Mesh(new T.IcosahedronGeometry(3,0),pk);b.position.set(k*14.5,34,0);tv.add(b)});
+  tv.scale.setScalar(S);tv.position.set(big?W*.42|0:W-25,-TOP+16*S,-18);tv.rotation.y=big?-.3:-.35;world.add(tv);
+  if(big){ // 貼り紙
+    const L=['札つきのビデオに','さわってください'],[c,g]=cvs(146,48);g.fillStyle='#a39a7c';g.fillRect(0,0,146,48);L.forEach((s,i)=>htext(g,s,9,7+i*17,'#1a1512'));grime(g,146,48,.25,5);const m=box(146,48,1,lam({map:tex(c)}),W-100,-50,-20);m.rotation.z=.04}
+}
+function dom(){
+  $('shop').style.height=total*P+'px';
+  $('bt').innerHTML=items.map((it,i)=>it.real?`<button data-i="${i}" style="left:${it.x*P}px;top:${(it.y+BH-it.h)*P}px;width:${it.w*P}px;height:${it.h*P}px">${plain(by(it.id))}</button>`:'').join('')+
+   `<button data-tv style="left:${((W>340?W*.42|0:W-23)-28*(W>340?1.5:1))*P}px;top:${(TOP-60)*P}px;width:${56*(W>340?1.5:1)*P}px;height:${60*P}px">テレビ（画面調整）</button>`;
+}
+
+/* ---------- 手に取る ---------- */
+const imgs={};
+async function cover(it){
+  const w=104,h=160,[c,g]=cvs(w,h);sd=11;
+  if(it.real){const t=by(it.id),s=SPINE[it.id];
+    if(!imgs[it.id])imgs[it.id]=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=t.img||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300">'+t.a+'</svg>')});
+    g.fillStyle=s.c;g.fillRect(0,0,w,h);const i=imgs[it.id];g.imageSmoothingEnabled=true;
+    if(i){if(it.id==='osanpo')g.filter='brightness(1.9)';const k=Math.max(w/i.width,h/i.height),a=w/k,b=h/k;g.drawImage(i,(i.width-a)/2,(i.height-b)/2,a,b,0,0,w,h);g.filter='none'}
+    g.globalCompositeOperation='multiply';g.fillStyle='#d8c8b0';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';
+    const L=t.t.split('<br>');g.fillStyle='#0d0a08';g.fillRect(0,0,w,L.length*17+5);L.forEach((l,j)=>{const a=[...l].length;if(a*16<=w)htext(g,l,Math.min(5,(w-a*16)/2)|0,3+j*17,'#efe3bd')});
+  }
+  grime(g,w,h,.24,10);return c;
+}
+let cur=null,op=0,from=null,spin=0,drag=null;
+async function open(it){
+  cur=it;seen.add(it.id);if(seen.size>=3)eyes.forEach(e=>e.visible=true);
+  const t=by(it.id);
+  $('dlg').innerHTML=`<h2 id="dt">${plain(t)}</h2><p>${t.d}</p>`+(`<ul>${t.tag.map(x=>`<li>[${x}]</li>`).join('')}</ul><p class="memo">店長メモ：${t.m}</p>`)+
+   `<div class="act">${can(t)?`<a href="${t.url}" target="_blank" rel="noopener" data-r="${it.id}">借りる（あそぶ）</a><button data-c="${t.url}">リンクをコピー</button>`:`<span>${t.soon?'まもなく入荷します':'準備中です'}</span>`}<button data-x>棚にもどす</button></div>`;
+  $('dlg').showModal();$('dlg').scrollTop=0;if(!R)return;
+  const c=await cover(it);if(cur!==it)return;
+  hero.children.slice().forEach(m=>{hero.remove(m);m.geometry.dispose();m.material.forEach(k=>{k.map&&k.map.dispose();k.dispose()})});
+  if(c){const s=new T.MeshLambertMaterial({color:it.c}),sp=new T.MeshLambertMaterial({map:tex(spine(it,it.w,it.h))}),m=new T.Mesh(new T.BoxGeometry(104,160,it.w*160/it.h),[s,sp,s,s,new T.MeshLambertMaterial({map:tex(c)}),s]);m.renderOrder=9;hero.add(m)}
+  from=it.mesh?{x:it.mesh.position.x,y:it.mesh.position.y}:null;if(it.mesh)it.mesh.visible=false;hero.visible=!!c;spin=0;op=calm?1:0;dirty=1;
+}
+$('dlg').addEventListener('close',()=>{if(cur&&cur.mesh)cur.mesh.visible=true;cur=null;hero&&(hero.visible=false);if(seen.size>=3)eyes.forEach(e=>e.visible=true);dirty=1});
+$('dlg').addEventListener('click',e=>{
+  if(e.target===$('dlg')){const r=$('dlg').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){if(!moved)$('dlg').close()}return}
+  if(e.target.closest('[data-x]'))return $('dlg').close();
+  const c=e.target.closest('[data-c]');if(c){const f=m=>{c.textContent=m};try{navigator.clipboard.writeText(c.dataset.c).then(()=>f('コピーしました'),()=>f('コピーできませんでした'))}catch(x){f('コピーできませんでした')}return}
+  const r=e.target.closest('[data-r]');if(r&&!rent.includes(r.dataset.r)){rent.push(r.dataset.r);try{localStorage.setItem('video-kojin',JSON.stringify(rent))}catch(x){}
+    const it=items.find(i=>i.id===r.dataset.r);if(it&&it.f){it.f.map.dispose();it.f.map=tex(spine(it,it.w,it.h))}}
+});
+$('bt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;open('tv'in b.dataset?items.find(i=>i.id==='gamen'):items[b.dataset.i])});
+let hov=null,lx=.5,ly=.62,dirty=1,moved=false;
+const over=e=>{const b=e.target.closest&&e.target.closest('[data-i]');hov=b?items[b.dataset.i]:null};
+$('bt').addEventListener('pointerover',over);$('bt').addEventListener('focusin',over);$('bt').addEventListener('pointerout',()=>hov=null);$('bt').addEventListener('focusout',()=>hov=null);
+addEventListener('pointerdown',e=>{moved=false;drag=cur?e.clientX:null});
+addEventListener('pointermove',e=>{lx=e.clientX/innerWidth;ly=1-e.clientY/innerHeight;if(drag!==null&&cur){if(Math.abs(e.clientX-drag)>2)moved=true;spin+=(e.clientX-drag)*.012;drag=e.clientX}});
+addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+addEventListener('scroll',()=>dirty=1,{passive:true});
+
+/* ---------- 描く ---------- */
+let last=0;
+function frame(t){
+  requestAnimationFrame(frame);if(!dirty&&t-last<41)return;const dt=Math.min(.1,(t-last)/1000);last=t;dirty=0;
+  const cy=-(Math.round(scrollY/P)+H/2);cam.position.set(W/2,cy,D);
+  for(const it of items)if(it.mesh){const z=it.z-25+(it===hov&&!cur?14:0);it.mesh.position.z+=(z-it.mesh.position.z)*(calm?1:.35)}
+  op+=((cur?1:0)-op)*(calm?1:Math.min(1,dt*9));veil.position.set(W/2,cy,120);veil.material.opacity=op*.84;veil.visible=op>.02;
+  if(hero.visible){const ph=innerWidth<700,z=190,k=(D-z)/D,s=(ph?Math.min(1.25,H*.36/160):Math.min(1.7,H*.62/160,W*.34/104))*k,x=W/2+(ph?0:-W*.24)*k,y=cy+(ph?H*.265:0)*k,e=op*op*(3-2*op);
+    hero.position.set(from?from.x+(x-from.x)*e:x,from?from.y+(y-from.y)*e:y,z*e);hero.scale.setScalar(s*(.8+.2*e));hero.rotation.y=(1-e)*1.57+.42+(calm?0:Math.sin(t/1100)*.2)+spin;hero.rotation.x=.06}
+  const fl=calm?1:(Math.sin(t/90)>.985||(t%8200<260&&t%90<45)?.72:1),dead=!calm&&(t%5300<700?t%140<70:t%5300<2600);sign.m.map=sign[dead?1:0];
+  if(eyes[0]&&!calm)eyes.forEach(e=>e.scale.y=t%4300<130?.2:1);
+  const u=pm.uniforms;u.c.value=calm?1:(t/41|0)%997*.37;u.l.value.x+=(lx-u.l.value.x)*.2;u.l.value.y+=(ly-u.l.value.y)*.2;u.f.value=fl;u.o.value=op;
+  R.setRenderTarget(rt);R.render(sc,cam);R.setRenderTarget(null);R.render(ps,pc);
+}
+function size(){
+  const cw=document.documentElement.clientWidth,p=cw>=1500?3:2,w=Math.floor(cw/p/2)*2,h=Math.ceil(innerHeight/p/2)*2,re=w!==W||p!==P;P=p;W=w;H=h;
+  if(re){layout();if(R)build();dom()}
+  if(R){R.setSize(W,H,false);$('cv').style.width=W*P+'px';$('cv').style.height=H*P+'px';rt.setSize(W,H);pm.uniforms.s.value.set(W,H);cam.aspect=W/H;cam.fov=2*Math.atan(H/2/D)*180/Math.PI;cam.updateProjectionMatrix();dirty=1}
+}
+async function start(){
+  const all=[...new Set(JSON.stringify([TAPES.map(plain),SPINE,FILL,RAIL])+'レンタルゲーム個人情報札つきのビデオにさわってください可未済')].join('');
+  await Promise.race([document.fonts.load('16px DotGothic16',all).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]);
+  if(!init()){document.body.classList.add('flat');size();addEventListener('resize',size);return}
+  const[c,g]=cvs(58,38);g.fillStyle='#8d9a86';g.fillRect(0,0,58,38);tvs=tex(c);const im=new Image();im.onload=()=>{g.imageSmoothingEnabled=true;g.drawImage(im,290,60,380,300,0,0,58,38);tvs.needsUpdate=true};im.src='img/room.jpg';
+  size();addEventListener('resize',size);requestAnimationFrame(frame);
+}
+start().then(()=>{if(location.host!=='xiximurakojin.github.io')return;
+  TAPES.filter(t=>t.soon).forEach(t=>fetch(t.url,{method:'HEAD'}).then(r=>{if(!r.ok)return;delete t.soon;const it=items.find(i=>i.id===t.id);if(it&&it.f){it.f.map.dispose();it.f.map=tex(spine(it,it.w,it.h));dirty=1}}).catch(()=>{}))});
+}
+</script>
+</body>
+</html>
